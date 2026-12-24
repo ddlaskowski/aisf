@@ -1,18 +1,22 @@
+import { CONTROLLED_RUNTIME_DISABLED, CONTROLLED_GENERATION_DISABLED } from "./governanceInvariants.js";
 import type { GovernanceMetadata } from "./governanceMetadata.js";
 import { normalizeWarnings, sortDeterministically } from "./utils/governanceUtils.js";
 
-export type ControlledRuntimeFlowPhase =
-  | "request-intake"
-  | "contract-validation"
-  | "governance-review"
-  | "plan-bundle-review"
-  | "human-approval-check"
-  | "generation-preview"
-  | "validation-preview"
-  | "review-pack-preview"
-  | "export-preview"
-  | "audit-preview"
-  | "completion-preview";
+const flowPhases = [
+  "request-intake",
+  "contract-validation",
+  "governance-review",
+  "plan-bundle-review",
+  "human-approval-check",
+  "generation-preview",
+  "validation-preview",
+  "review-pack-preview",
+  "export-preview",
+  "audit-preview",
+  "completion-preview"
+] as const;
+
+export type ControlledRuntimeFlowPhase = (typeof flowPhases)[number];
 
 export type ControlledRuntimeFlowStatus =
   | "defined"
@@ -154,27 +158,9 @@ export function createControlledRuntimeFlowPreview(input: {
     previewOnly: true,
     stdoutOnly: true,
     flowPreviewOnly: true,
-    runtimeExecutionAllowed: false,
-    runtimeActivationAllowed: false,
-    runtimeRoutingAllowed: false,
-    runtimeOrchestrationAllowed: false,
-    runtimePersistenceAllowed: false,
+    ...CONTROLLED_RUNTIME_DISABLED,
     flowExecutionAllowed: false,
-    projectGenerationEnabled: false,
-    builderAgentRuntimeEnabled: false,
-    agentExecutionAllowed: false,
-    approvalExecutionAllowed: false,
-    mutationExecutionAllowed: false,
-    inputExecutionAllowed: false,
-    outputExecutionAllowed: false,
-    contractExecutionAllowed: false,
-    fileWriteAllowed: false,
-    fileCreationAllowed: false,
-    dependencyInstallationAllowed: false,
-    packageMutationAllowed: false,
-    generatedProjectValidationAllowed: false,
-    policyEnforcementEnabled: false,
-    governanceActivationAllowed: false,
+    ...CONTROLLED_GENERATION_DISABLED,
     steps,
     transitions,
     summary: summarizeControlledRuntimeFlowPreview(steps, transitions)
@@ -315,24 +301,28 @@ export function createDefaultRuntimeFlowSteps(): ControlledRuntimeFlowStep[] {
   ];
 }
 
+export function requiresManualHandoff(phase: ControlledRuntimeFlowPhase): boolean {
+  return phase === "generation-preview" || phase === "review-pack-preview" || phase === "completion-preview";
+}
+
 export function createDefaultRuntimeFlowTransitions(): ControlledRuntimeFlowTransition[] {
-  const ids = ["request-intake", "contract-validation", "governance-review", "plan-bundle-review", "human-approval-check", "generation-preview", "validation-preview", "review-pack-preview", "export-preview", "audit-preview", "completion-preview"];
-  return ids.slice(0, -1).map((fromStep, index) => {
-    const toStep = ids[index + 1];
+  return flowPhases.slice(0, -1).map((fromStep, index) => {
+    const toStep = flowPhases[index + 1];
+    const approvalRequired = requiresManualHandoff(toStep);
     return createRuntimeFlowTransition({
       transitionId: `controlled-runtime-flow-transition-${String(index + 1).padStart(3, "0")}`,
       fromStep,
       toStep,
       handoffType: "preview-handoff",
       handoffPayload: `${fromStep} to ${toStep} preview payload`,
-      transitionPolicy: toStep === "generation-preview" || toStep === "review-pack-preview" || toStep === "completion-preview" ? "manual-approval-required" : "preview-only",
-      approvalRequired: toStep === "generation-preview" || toStep === "review-pack-preview" || toStep === "completion-preview"
+      transitionPolicy: approvalRequired ? "manual-approval-required" : "preview-only",
+      approvalRequired
     });
   });
 }
 
 export function sortRuntimeFlowSteps(steps: readonly ControlledRuntimeFlowStep[]): ControlledRuntimeFlowStep[] {
-  const order = new Map<ControlledRuntimeFlowPhase, number>(["request-intake", "contract-validation", "governance-review", "plan-bundle-review", "human-approval-check", "generation-preview", "validation-preview", "review-pack-preview", "export-preview", "audit-preview", "completion-preview"].map((phase, index) => [phase as ControlledRuntimeFlowPhase, index + 1]));
+  const order = new Map<ControlledRuntimeFlowPhase, number>(flowPhases.map((phase, index) => [phase, index + 1]));
   return sortDeterministically(steps, (step) => [String(order.get(step.phase) ?? 999).padStart(3, "0"), step.stepId].join("|"));
 }
 

@@ -1,18 +1,22 @@
+import { CONTROLLED_RUNTIME_DISABLED, CONTROLLED_OBSERVABILITY_DISABLED, CONTROLLED_EVENTS_DISABLED, CONTROLLED_GENERATION_DISABLED } from "./governanceInvariants.js";
 import type { GovernanceMetadata } from "./governanceMetadata.js";
 import { normalizeWarnings, sortDeterministically } from "./utils/governanceUtils.js";
 
-export type ControlledRuntimeObservabilityCategory =
-  | "intake-signals"
-  | "contract-signals"
-  | "flow-signals"
-  | "approval-signals"
-  | "generation-signals"
-  | "validation-signals"
-  | "review-signals"
-  | "export-signals"
-  | "audit-signals"
-  | "error-signals"
-  | "completion-signals";
+export const runtimeSignalCategories = [
+  "intake-signals",
+  "contract-signals",
+  "flow-signals",
+  "approval-signals",
+  "generation-signals",
+  "validation-signals",
+  "review-signals",
+  "export-signals",
+  "audit-signals",
+  "error-signals",
+  "completion-signals"
+] as const;
+
+export type ControlledRuntimeObservabilityCategory = (typeof runtimeSignalCategories)[number];
 
 export type ControlledRuntimeObservabilityCollectionPolicy =
   | "no-collection"
@@ -153,35 +157,11 @@ export function createControlledRuntimeObservabilityPreview(input: {
     previewOnly: true,
     stdoutOnly: true,
     observabilityPreviewOnly: true,
-    runtimeExecutionAllowed: false,
-    runtimeActivationAllowed: false,
-    runtimeRoutingAllowed: false,
-    runtimeOrchestrationAllowed: false,
-    runtimePersistenceAllowed: false,
-    statePersistenceAllowed: false,
-    telemetryCollectionAllowed: false,
-    metricCollectionAllowed: false,
-    logWritingAllowed: false,
-    traceEmissionAllowed: false,
-    eventEmissionAllowed: false,
-    eventBusEnabled: false,
-    eventListenersEnabled: false,
+    ...CONTROLLED_RUNTIME_DISABLED,
+    ...CONTROLLED_OBSERVABILITY_DISABLED,
+    ...CONTROLLED_EVENTS_DISABLED,
     flowExecutionAllowed: false,
-    projectGenerationEnabled: false,
-    builderAgentRuntimeEnabled: false,
-    agentExecutionAllowed: false,
-    approvalExecutionAllowed: false,
-    mutationExecutionAllowed: false,
-    inputExecutionAllowed: false,
-    outputExecutionAllowed: false,
-    contractExecutionAllowed: false,
-    fileWriteAllowed: false,
-    fileCreationAllowed: false,
-    dependencyInstallationAllowed: false,
-    packageMutationAllowed: false,
-    generatedProjectValidationAllowed: false,
-    policyEnforcementEnabled: false,
-    governanceActivationAllowed: false,
+    ...CONTROLLED_GENERATION_DISABLED,
     metrics,
     logs,
     traces,
@@ -330,27 +310,23 @@ function createSignal(input: OmitSignalInput & { signalType: ControlledRuntimeOb
 }
 
 function createDefaultMetricDefinitions(): ControlledRuntimeMetricDefinition[] {
-  return categories().map((category, index) => createRuntimeMetricDefinition({ signalId: `${category}-metric-001`, category, title: `${category} metric preview`, description: "Preview-only metric definition.", riskLevel: riskForIndex(index), warnings: [`${category} metrics are not collected.`] }));
+  return runtimeSignalCategories.map((category, index) => createRuntimeMetricDefinition({ signalId: `${category}-metric-001`, category, title: `${category} metric preview`, description: "Preview-only metric definition.", riskLevel: riskForIndex(index), warnings: [`${category} metrics are not collected.`] }));
 }
 
 function createDefaultLogDefinitions(): ControlledRuntimeLogDefinition[] {
-  return categories().map((category, index) => createRuntimeLogDefinition({ signalId: `${category}-log-001`, category, title: `${category} log preview`, description: "Preview-only log definition.", riskLevel: riskForIndex(index), warnings: [`${category} logs are not written.`] }));
+  return runtimeSignalCategories.map((category, index) => createRuntimeLogDefinition({ signalId: `${category}-log-001`, category, title: `${category} log preview`, description: "Preview-only log definition.", riskLevel: riskForIndex(index), warnings: [`${category} logs are not written.`] }));
 }
 
 function createDefaultTraceDefinitions(): ControlledRuntimeTraceDefinition[] {
-  return categories().map((category, index) => createRuntimeTraceDefinition({ signalId: `${category}-trace-001`, category, title: `${category} trace preview`, description: "Preview-only trace definition.", riskLevel: riskForIndex(index), warnings: [`${category} traces are not emitted.`] }));
+  return runtimeSignalCategories.map((category, index) => createRuntimeTraceDefinition({ signalId: `${category}-trace-001`, category, title: `${category} trace preview`, description: "Preview-only trace definition.", riskLevel: riskForIndex(index), warnings: [`${category} traces are not emitted.`] }));
 }
 
 function createDefaultHealthSignals(): ControlledRuntimeHealthSignal[] {
-  return categories().map((category, index) => createRuntimeHealthSignal({ signalId: `${category}-health-001`, category, title: `${category} health preview`, description: "Preview-only health signal definition.", riskLevel: riskForIndex(index), warnings: [`${category} health signals are not collected.`] }));
+  return runtimeSignalCategories.map((category, index) => createRuntimeHealthSignal({ signalId: `${category}-health-001`, category, title: `${category} health preview`, description: "Preview-only health signal definition.", riskLevel: riskForIndex(index), warnings: [`${category} health signals are not collected.`] }));
 }
 
 function createDefaultAuditSignals(): ControlledRuntimeAuditSignal[] {
-  return categories().map((category, index) => createRuntimeAuditSignal({ signalId: `${category}-audit-001`, category, title: `${category} audit preview`, description: "Preview-only audit signal definition.", riskLevel: riskForIndex(index), warnings: [`${category} audit signals are not persisted.`] }));
-}
-
-function categories(): ControlledRuntimeObservabilityCategory[] {
-  return ["intake-signals", "contract-signals", "flow-signals", "approval-signals", "generation-signals", "validation-signals", "review-signals", "export-signals", "audit-signals", "error-signals", "completion-signals"];
+  return runtimeSignalCategories.map((category, index) => createRuntimeAuditSignal({ signalId: `${category}-audit-001`, category, title: `${category} audit preview`, description: "Preview-only audit signal definition.", riskLevel: riskForIndex(index), warnings: [`${category} audit signals are not persisted.`] }));
 }
 
 function summarizeCollectionPolicies(signals: readonly ControlledRuntimeObservabilitySignal[]): { key: ControlledRuntimeObservabilityCollectionPolicy; totalSignals: number }[] {
@@ -374,8 +350,8 @@ function collectionPolicyScore(policy: ControlledRuntimeObservabilityCollectionP
 }
 
 function categoryOrder(category: ControlledRuntimeObservabilityCategory): string {
-  const order = new Map<ControlledRuntimeObservabilityCategory, number>(categories().map((categoryName, index) => [categoryName, index + 1]));
-  return String(order.get(category) ?? 999).padStart(3, "0");
+  const index = runtimeSignalCategories.indexOf(category);
+  return String(index < 0 ? 999 : index + 1).padStart(3, "0");
 }
 
 function signalTypeOrder(signalType: ControlledRuntimeObservabilitySignalType): string {

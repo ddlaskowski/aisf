@@ -1,3 +1,4 @@
+import { CONTROLLED_RUNTIME_DISABLED } from "./governanceInvariants.js";
 import type { GovernanceMetadata } from "./governanceMetadata.js";
 import { normalizeWarnings, sortDeterministically } from "./utils/governanceUtils.js";
 
@@ -144,11 +145,7 @@ export function createControlledRuntimeArchitecturePreview(input: {
     previewOnly: true,
     stdoutOnly: true,
     architecturePreviewOnly: true,
-    runtimeExecutionAllowed: false,
-    runtimeActivationAllowed: false,
-    runtimeRoutingAllowed: false,
-    runtimeOrchestrationAllowed: false,
-    runtimePersistenceAllowed: false,
+    ...CONTROLLED_RUNTIME_DISABLED,
     projectGenerationEnabled: false,
     builderAgentRuntimeEnabled: false,
     agentExecutionAllowed: false,

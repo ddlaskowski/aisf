@@ -1,18 +1,22 @@
+import { CONTROLLED_RUNTIME_DISABLED, CONTROLLED_EVENTS_DISABLED, CONTROLLED_GENERATION_DISABLED } from "./governanceInvariants.js";
 import type { GovernanceMetadata } from "./governanceMetadata.js";
 import { normalizeWarnings, sortDeterministically } from "./utils/governanceUtils.js";
 
-export type ControlledRuntimeEventCategory =
-  | "request-events"
-  | "contract-events"
-  | "flow-events"
-  | "approval-events"
-  | "generation-events"
-  | "validation-events"
-  | "review-events"
-  | "export-events"
-  | "audit-events"
-  | "completion-events"
-  | "error-events";
+export const runtimeEventCategories = [
+  "request-events",
+  "contract-events",
+  "flow-events",
+  "approval-events",
+  "generation-events",
+  "validation-events",
+  "review-events",
+  "export-events",
+  "audit-events",
+  "completion-events",
+  "error-events"
+] as const;
+
+export type ControlledRuntimeEventCategory = (typeof runtimeEventCategories)[number];
 
 export type ControlledRuntimeEventEmissionPolicy =
   | "no-emission"
@@ -164,31 +168,11 @@ export function createControlledRuntimeEventModelPreview(input: {
     previewOnly: true,
     stdoutOnly: true,
     eventModelPreviewOnly: true,
-    runtimeExecutionAllowed: false,
-    runtimeActivationAllowed: false,
-    runtimeRoutingAllowed: false,
-    runtimeOrchestrationAllowed: false,
-    runtimePersistenceAllowed: false,
+    ...CONTROLLED_RUNTIME_DISABLED,
     statePersistenceAllowed: false,
-    eventEmissionAllowed: false,
-    eventBusEnabled: false,
-    eventListenersEnabled: false,
+    ...CONTROLLED_EVENTS_DISABLED,
     flowExecutionAllowed: false,
-    projectGenerationEnabled: false,
-    builderAgentRuntimeEnabled: false,
-    agentExecutionAllowed: false,
-    approvalExecutionAllowed: false,
-    mutationExecutionAllowed: false,
-    inputExecutionAllowed: false,
-    outputExecutionAllowed: false,
-    contractExecutionAllowed: false,
-    fileWriteAllowed: false,
-    fileCreationAllowed: false,
-    dependencyInstallationAllowed: false,
-    packageMutationAllowed: false,
-    generatedProjectValidationAllowed: false,
-    policyEnforcementEnabled: false,
-    governanceActivationAllowed: false,
+    ...CONTROLLED_GENERATION_DISABLED,
     events,
     summary: summarizeControlledRuntimeEventModelPreview(events)
   };
@@ -286,8 +270,7 @@ export function createRuntimeEventDefinition(input: {
 }
 
 export function createDefaultRuntimeEventDefinitions(): ControlledRuntimeEventDefinition[] {
-  const categories: ControlledRuntimeEventCategory[] = ["request-events", "contract-events", "flow-events", "approval-events", "generation-events", "validation-events", "review-events", "export-events", "audit-events", "completion-events", "error-events"];
-  return categories.map((category, index) => createRuntimeEventDefinition({
+  return runtimeEventCategories.map((category, index) => createRuntimeEventDefinition({
     eventId: `controlled-runtime-event-${String(index + 1).padStart(3, "0")}`,
     category,
     title: `${category} preview event`,
@@ -355,18 +338,6 @@ function emissionPolicyScore(policy: ControlledRuntimeEventEmissionPolicy): numb
 }
 
 function categoryOrder(category: ControlledRuntimeEventCategory): string {
-  const order = new Map<ControlledRuntimeEventCategory, number>([
-    ["request-events", 1],
-    ["contract-events", 2],
-    ["flow-events", 3],
-    ["approval-events", 4],
-    ["generation-events", 5],
-    ["validation-events", 6],
-    ["review-events", 7],
-    ["export-events", 8],
-    ["audit-events", 9],
-    ["completion-events", 10],
-    ["error-events", 11]
-  ]);
-  return String(order.get(category) ?? 999).padStart(3, "0");
+  const index = runtimeEventCategories.indexOf(category);
+  return String(index < 0 ? 999 : index + 1).padStart(3, "0");
 }

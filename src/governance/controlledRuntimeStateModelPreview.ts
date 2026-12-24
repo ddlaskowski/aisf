@@ -1,17 +1,21 @@
+import { CONTROLLED_RUNTIME_DISABLED, CONTROLLED_GENERATION_DISABLED } from "./governanceInvariants.js";
 import type { GovernanceMetadata } from "./governanceMetadata.js";
 import { normalizeWarnings, sortDeterministically } from "./utils/governanceUtils.js";
 
-export type ControlledRuntimeStateCategory =
-  | "requestState"
-  | "contractState"
-  | "flowState"
-  | "approvalState"
-  | "generationState"
-  | "validationState"
-  | "reviewState"
-  | "exportState"
-  | "auditState"
-  | "completionState";
+export const runtimeStateCategories = [
+  "requestState",
+  "contractState",
+  "flowState",
+  "approvalState",
+  "generationState",
+  "validationState",
+  "reviewState",
+  "exportState",
+  "auditState",
+  "completionState"
+] as const;
+
+export type ControlledRuntimeStateCategory = (typeof runtimeStateCategories)[number];
 
 export type ControlledRuntimeStateStatus =
   | "defined"
@@ -174,28 +178,10 @@ export function createControlledRuntimeStateModelPreview(input: {
     previewOnly: true,
     stdoutOnly: true,
     stateModelPreviewOnly: true,
-    runtimeExecutionAllowed: false,
-    runtimeActivationAllowed: false,
-    runtimeRoutingAllowed: false,
-    runtimeOrchestrationAllowed: false,
-    runtimePersistenceAllowed: false,
+    ...CONTROLLED_RUNTIME_DISABLED,
     statePersistenceAllowed: false,
     flowExecutionAllowed: false,
-    projectGenerationEnabled: false,
-    builderAgentRuntimeEnabled: false,
-    agentExecutionAllowed: false,
-    approvalExecutionAllowed: false,
-    mutationExecutionAllowed: false,
-    inputExecutionAllowed: false,
-    outputExecutionAllowed: false,
-    contractExecutionAllowed: false,
-    fileWriteAllowed: false,
-    fileCreationAllowed: false,
-    dependencyInstallationAllowed: false,
-    packageMutationAllowed: false,
-    generatedProjectValidationAllowed: false,
-    policyEnforcementEnabled: false,
-    governanceActivationAllowed: false,
+    ...CONTROLLED_GENERATION_DISABLED,
     fields,
     snapshots,
     transitions,
@@ -334,8 +320,7 @@ export function createRuntimeStateTransition(input: {
 }
 
 export function createDefaultRuntimeStateFields(): ControlledRuntimeStateField[] {
-  const categories: ControlledRuntimeStateCategory[] = ["requestState", "contractState", "flowState", "approvalState", "generationState", "validationState", "reviewState", "exportState", "auditState", "completionState"];
-  return categories.map((category, index) => createRuntimeStateField({
+  return runtimeStateCategories.map((category, index) => createRuntimeStateField({
     fieldId: `controlled-runtime-state-field-${String(index + 1).padStart(3, "0")}`,
     category,
     title: `${category} field preview`,
@@ -360,11 +345,10 @@ export function createDefaultRuntimeStateSnapshots(fields: readonly ControlledRu
 }
 
 export function createDefaultRuntimeStateTransitions(): ControlledRuntimeStateTransition[] {
-  const categories: ControlledRuntimeStateCategory[] = ["requestState", "contractState", "flowState", "approvalState", "generationState", "validationState", "reviewState", "exportState", "auditState", "completionState"];
-  return categories.slice(0, -1).map((fromState, index) => createRuntimeStateTransition({
+  return runtimeStateCategories.slice(0, -1).map((fromState, index) => createRuntimeStateTransition({
     transitionId: `controlled-runtime-state-transition-${String(index + 1).padStart(3, "0")}`,
     fromState,
-    toState: categories[index + 1],
+    toState: runtimeStateCategories[index + 1],
     trigger: `${fromState} preview handoff`,
     transitionPolicy: index === 2 || index === 3 ? "manual-approval-required" : "preview-only"
   }));
@@ -419,17 +403,6 @@ function persistencePolicyScore(policy: ControlledRuntimeStatePersistencePolicy)
 }
 
 function categoryOrder(category: ControlledRuntimeStateCategory): string {
-  const order = new Map<ControlledRuntimeStateCategory, number>([
-    ["requestState", 1],
-    ["contractState", 2],
-    ["flowState", 3],
-    ["approvalState", 4],
-    ["generationState", 5],
-    ["validationState", 6],
-    ["reviewState", 7],
-    ["exportState", 8],
-    ["auditState", 9],
-    ["completionState", 10]
-  ]);
-  return String(order.get(category) ?? 999).padStart(3, "0");
+  const index = runtimeStateCategories.indexOf(category);
+  return String(index < 0 ? 999 : index + 1).padStart(3, "0");
 }

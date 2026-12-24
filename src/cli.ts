@@ -1,11 +1,8 @@
 #!/usr/bin/env node
-import 'dotenv/config';
 import path from "node:path";
+import { runPreviewCommand } from "./cli/previewCommands.js";
 import fs from "fs-extra";
 import { Command } from "commander";
-import chalk from "chalk";
-import { z } from "zod";
-import { runTask } from "./orchestrator/runTask.js";
 import { getRunsIndexPath, type RunsIndex } from "./repair/runIndex.js";
 import {
   buildMissingRunIndexDashboard,
@@ -110,10 +107,6 @@ import {
   type ControlledProjectGenerationRuntimeBoundaryContract
 } from "./governance/controlledProjectGenerationRuntimeBoundaryContract.js";
 import {
-  createControlledProjectGenerationContractBundle,
-  type ControlledProjectGenerationContractBundle
-} from "./governance/controlledProjectGenerationContractBundle.js";
-import {
   createControlledProjectGenerationContractAudit,
   type ControlledProjectGenerationContractAudit
 } from "./governance/controlledProjectGenerationContractAudit.js";
@@ -130,29 +123,14 @@ import {
   type ControlledProjectGenerationDesignCompletionAudit
 } from "./governance/controlledProjectGenerationDesignCompletionAudit.js";
 import {
-  createControlledRuntimeArchitecturePreview,
-  type ControlledRuntimeArchitecturePreview
-} from "./governance/controlledRuntimeArchitecturePreview.js";
-import {
-  createControlledRuntimeComponentContract,
-  type ControlledRuntimeComponentContract
-} from "./governance/controlledRuntimeComponentContract.js";
-import {
-  createControlledRuntimeFlowPreview,
-  type ControlledRuntimeFlowPreview
-} from "./governance/controlledRuntimeFlowPreview.js";
-import {
-  createControlledRuntimeEventModelPreview,
-  type ControlledRuntimeEventModelPreview
-} from "./governance/controlledRuntimeEventModelPreview.js";
-import {
-  createControlledRuntimeObservabilityPreview,
-  type ControlledRuntimeObservabilityPreview
-} from "./governance/controlledRuntimeObservabilityPreview.js";
-import {
-  createControlledRuntimeStateModelPreview,
-  type ControlledRuntimeStateModelPreview
-} from "./governance/controlledRuntimeStateModelPreview.js";
+  buildControlledProjectGenerationContractBundlePreview,
+  buildControlledRuntimeArchitecturePreview,
+  buildControlledRuntimeComponentContractPreview,
+  buildControlledRuntimeFlowPreview,
+  buildControlledRuntimeStateModelPreview,
+  buildControlledRuntimeEventModelPreview,
+  buildControlledRuntimeObservabilityPreview
+} from "./governance/controlledRuntimeModels.js";
 import {
   createProjectGenerationBlueprintPreview,
   type ProjectGenerationBlueprintPreview
@@ -593,14 +571,6 @@ import {
   renderTrendsHelp,
   renderUnknownCommandError
 } from "./cliHelp.js";
-
-const runInputSchema = z.object({
-  repo: z.string().min(1),
-  task: z.string().min(1),
-  branch: z.boolean().optional(),
-  commit: z.boolean().optional(),
-  yes: z.boolean().optional()
-});
 
 const program = new Command();
 
@@ -1267,19 +1237,6 @@ function buildControlledProjectGenerationRuntimeBoundaryContractPreview(): Contr
   });
 }
 
-function buildControlledProjectGenerationContractBundlePreview(): ControlledProjectGenerationContractBundle {
-  return createControlledProjectGenerationContractBundle({
-    title: "Controlled Project Generation Contract Bundle",
-    metadata: {
-      version: "v12.6",
-      source: "controlled-project-generation-contract-bundle-cli-preview",
-      command: "governance controlled-project-generation-contract-bundle",
-      readonly: true,
-      previewOnly: true
-    }
-  });
-}
-
 function buildControlledProjectGenerationContractAuditPreview(): ControlledProjectGenerationContractAudit {
   return createControlledProjectGenerationContractAudit({
     title: "Controlled Project Generation Contract Audit",
@@ -1300,84 +1257,6 @@ function buildControlledProjectGenerationDesignCompletionAuditPreview(): Control
       version: "v12.10",
       source: "controlled-project-generation-design-completion-audit-cli-preview",
       command: "governance controlled-project-generation-design-completion-audit",
-      readonly: true,
-      previewOnly: true
-    }
-  });
-}
-
-function buildControlledRuntimeArchitecturePreview(): ControlledRuntimeArchitecturePreview {
-  return createControlledRuntimeArchitecturePreview({
-    title: "Controlled Runtime Architecture Preview",
-    metadata: {
-      version: "v13.0",
-      source: "controlled-runtime-architecture-cli-preview",
-      command: "governance controlled-runtime-architecture",
-      readonly: true,
-      previewOnly: true
-    }
-  });
-}
-
-function buildControlledRuntimeComponentContractPreview(): ControlledRuntimeComponentContract {
-  return createControlledRuntimeComponentContract({
-    title: "Controlled Runtime Component Contract",
-    metadata: {
-      version: "v13.1",
-      source: "controlled-runtime-components-cli-preview",
-      command: "governance controlled-runtime-components",
-      readonly: true,
-      previewOnly: true
-    }
-  });
-}
-
-function buildControlledRuntimeFlowPreview(): ControlledRuntimeFlowPreview {
-  return createControlledRuntimeFlowPreview({
-    title: "Controlled Runtime Flow Preview",
-    metadata: {
-      version: "v13.2",
-      source: "controlled-runtime-flow-cli-preview",
-      command: "governance controlled-runtime-flow",
-      readonly: true,
-      previewOnly: true
-    }
-  });
-}
-
-function buildControlledRuntimeStateModelPreview(): ControlledRuntimeStateModelPreview {
-  return createControlledRuntimeStateModelPreview({
-    title: "Controlled Runtime State Model Preview",
-    metadata: {
-      version: "v13.3",
-      source: "controlled-runtime-state-model-cli-preview",
-      command: "governance controlled-runtime-state-model",
-      readonly: true,
-      previewOnly: true
-    }
-  });
-}
-
-function buildControlledRuntimeEventModelPreview(): ControlledRuntimeEventModelPreview {
-  return createControlledRuntimeEventModelPreview({
-    title: "Controlled Runtime Event Model Preview",
-    metadata: {
-      version: "v13.4",
-      source: "controlled-runtime-event-model-cli-preview",
-      command: "governance controlled-runtime-event-model",
-      readonly: true,
-      previewOnly: true
-    }
-  });
-}
-
-function buildControlledRuntimeObservabilityPreview(): ControlledRuntimeObservabilityPreview {
-  return createControlledRuntimeObservabilityPreview({
-    title: "Controlled Runtime Observability Preview",
-    metadata: {
-      version: "v13.5",
-      source: "controlled-runtime-observability-cli-preview",
-      command: "governance controlled-runtime-observability",
       readonly: true,
       previewOnly: true
     }
@@ -3287,7 +3166,14 @@ function handleCliHelpAndGovernanceUx(argv: string[]): void {
   }
 }
 
-handleCliHelpAndGovernanceUx(process.argv);
+const previewResult = runPreviewCommand(process.argv.slice(2));
+if (previewResult) {
+  // Let stdout drain naturally even when the JSON document exceeds a pipe buffer.
+  process.exitCode = previewResult.exitCode;
+  process.stdout.write(previewResult.output.trimEnd() + "\n");
+} else {
+  handleCliHelpAndGovernanceUx(process.argv);
+}
 
 program
   .name("factory")
@@ -3302,7 +3188,16 @@ program
   .option("--commit", "Auto-commit relevant files after successful validation")
   .option("--yes", "Auto-approve safety prompts for non-interactive runs")
   .action(async (options) => {
+    const { default: chalk } = await import("chalk");
     try {
+      const { z } = await import("zod");
+      const runInputSchema = z.object({
+        repo: z.string().min(1),
+        task: z.string().min(1),
+        branch: z.boolean().optional(),
+        commit: z.boolean().optional(),
+        yes: z.boolean().optional()
+      });
       const parsed = runInputSchema.parse(options);
       const repoPath = path.resolve(parsed.repo);
 
@@ -3316,6 +3211,8 @@ program
         throw new Error(`Repository path is not a directory: ${repoPath}`);
       }
 
+      await import("dotenv/config");
+      const { runTask } = await import("./orchestrator/runTask.js");
       const summary = await runTask({
         repoPath,
         task: parsed.task.trim(),
@@ -4358,4 +4255,4 @@ program
     console.log(renderGovernanceControlPlaneText(controlPlane));
   });
 
-program.parseAsync(process.argv);
+if (!previewResult) program.parseAsync(process.argv);

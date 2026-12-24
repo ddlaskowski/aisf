@@ -83,3 +83,43 @@ export const GOVERNANCE_RUNTIME_RESEARCH_BASE_INVARIANTS = {
 
 export type GovernanceRuntimeBaseInvariants = typeof GOVERNANCE_RUNTIME_BASE_INVARIANTS;
 export type GovernanceRuntimeResearchBaseInvariants = typeof GOVERNANCE_RUNTIME_RESEARCH_BASE_INVARIANTS;
+
+export const CONTROLLED_RUNTIME_DISABLED = {
+  runtimeExecutionAllowed: false,
+  runtimeActivationAllowed: false,
+  runtimeRoutingAllowed: false,
+  runtimeOrchestrationAllowed: false,
+  runtimePersistenceAllowed: false
+} as const;
+
+export const CONTROLLED_OBSERVABILITY_DISABLED = {
+  statePersistenceAllowed: false,
+  telemetryCollectionAllowed: false,
+  metricCollectionAllowed: false,
+  logWritingAllowed: false,
+  traceEmissionAllowed: false
+} as const;
+
+export const CONTROLLED_EVENTS_DISABLED = {
+  eventEmissionAllowed: false,
+  eventBusEnabled: false,
+  eventListenersEnabled: false
+} as const;
+
+export const CONTROLLED_GENERATION_DISABLED = {
+  projectGenerationEnabled: false,
+  builderAgentRuntimeEnabled: false,
+  agentExecutionAllowed: false,
+  approvalExecutionAllowed: false,
+  mutationExecutionAllowed: false,
+  inputExecutionAllowed: false,
+  outputExecutionAllowed: false,
+  contractExecutionAllowed: false,
+  fileWriteAllowed: false,
+  fileCreationAllowed: false,
+  dependencyInstallationAllowed: false,
+  packageMutationAllowed: false,
+  generatedProjectValidationAllowed: false,
+  policyEnforcementEnabled: false,
+  governanceActivationAllowed: false
+} as const;

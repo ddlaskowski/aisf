@@ -1,3 +1,4 @@
+import { CONTROLLED_RUNTIME_DISABLED, CONTROLLED_GENERATION_DISABLED } from "./governanceInvariants.js";
 import type { GovernanceMetadata } from "./governanceMetadata.js";
 import { normalizeWarnings, sortDeterministically } from "./utils/governanceUtils.js";
 
@@ -125,26 +126,8 @@ export function createControlledRuntimeComponentContract(input: {
     previewOnly: true,
     stdoutOnly: true,
     componentContractOnly: true,
-    runtimeExecutionAllowed: false,
-    runtimeActivationAllowed: false,
-    runtimeRoutingAllowed: false,
-    runtimeOrchestrationAllowed: false,
-    runtimePersistenceAllowed: false,
-    projectGenerationEnabled: false,
-    builderAgentRuntimeEnabled: false,
-    agentExecutionAllowed: false,
-    approvalExecutionAllowed: false,
-    mutationExecutionAllowed: false,
-    inputExecutionAllowed: false,
-    outputExecutionAllowed: false,
-    contractExecutionAllowed: false,
-    fileWriteAllowed: false,
-    fileCreationAllowed: false,
-    dependencyInstallationAllowed: false,
-    packageMutationAllowed: false,
-    generatedProjectValidationAllowed: false,
-    policyEnforcementEnabled: false,
-    governanceActivationAllowed: false,
+    ...CONTROLLED_RUNTIME_DISABLED,
+    ...CONTROLLED_GENERATION_DISABLED,
     entries,
     summary: summarizeControlledRuntimeComponentContract(entries)
   };

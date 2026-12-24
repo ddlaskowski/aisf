@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { createGovernanceFixtureSetup, verifyGovernanceFixtures } = require("./scenarios/governance-fixtures");
 
 const projectRoot = path.resolve(__dirname, "..");
 const cliPath = path.join(projectRoot, "dist", "cli.js");
@@ -15643,15 +15644,20 @@ function assertCiGovernanceAnnotationsSafety(preview, label) {
   }
 }
 
-function createProjectCiAnnotationsReadyChain(content) {
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "config", "activation-plan", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "config", "load-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "config", "snapshot-lock", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "config", "audit-trail", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "policy", "runtime-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "profile", "inheritance-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "repo", "classification-preview", "--json"]));
+function runGovernanceFixtureCommand(content, args) {
+  return withProjectGovernanceConfig(content, () => runCliHelpCommand(args));
 }
+
+const ciSetupSteps = [
+  ["config", "activation-plan"],
+  ["config", "load-preview"],
+  ["config", "snapshot-lock"],
+  ["config", "audit-trail"],
+  ["policy", "runtime-preview"],
+  ["profile", "inheritance-preview"],
+  ["repo", "classification-preview"]
+];
+const createProjectCiAnnotationsReadyChain = createGovernanceFixtureSetup(projectRoot, ciSetupSteps, runGovernanceFixtureCommand);
 
 function runGovernanceCiAnnotationsPreviewUnit() {
   try {
@@ -23338,29 +23344,29 @@ function runGovernanceRuntimeLifecyclePreviewRollbackPlanUnit() {
   }
 }
 
-function createRuntimeLifecycleReadyProjectChain(content) {
-  createProjectCiAnnotationsReadyChain(content);
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "ci", "annotations-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "github", "pr-summary-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "exception", "review-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "simulation", "preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "policy", "activation-candidates-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "runtime", "activation-gates-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "readiness", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "design-review-pack", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "approval-workflow-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "scope-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "risk-register-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "sandbox-plan-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "sandbox-evidence-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "observability-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "control-plane-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "autonomy", "lifecycle-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "runtime", "safety-design-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "runtime", "safety-evidence-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "runtime", "safety-observability-preview", "--json"]));
-  withProjectGovernanceConfig(content, () => runCliHelpCommand(["governance", "runtime", "control-plane-preview", "--json"]));
-}
+const createRuntimeLifecycleReadyProjectChain = createGovernanceFixtureSetup(projectRoot, [
+  ...ciSetupSteps,
+  ["ci", "annotations-preview"],
+  ["github", "pr-summary-preview"],
+  ["exception", "review-preview"],
+  ["simulation", "preview"],
+  ["policy", "activation-candidates-preview"],
+  ["runtime", "activation-gates-preview"],
+  ["autonomy", "readiness"],
+  ["autonomy", "design-review-pack"],
+  ["autonomy", "approval-workflow-preview"],
+  ["autonomy", "scope-preview"],
+  ["autonomy", "risk-register-preview"],
+  ["autonomy", "sandbox-plan-preview"],
+  ["autonomy", "sandbox-evidence-preview"],
+  ["autonomy", "observability-preview"],
+  ["autonomy", "control-plane-preview"],
+  ["autonomy", "lifecycle-preview"],
+  ["runtime", "safety-design-preview"],
+  ["runtime", "safety-evidence-preview"],
+  ["runtime", "safety-observability-preview"],
+  ["runtime", "control-plane-preview"]
+], runGovernanceFixtureCommand);
 
 function runGovernanceRuntimeLifecyclePreviewJsonOutputUnit() {
   try {
@@ -33972,14 +33978,13 @@ function flattenCliScenarioGroups() {
 }
 
 function selectCliScenarioChecks(scope) {
-  if (scope === null || scope === undefined || scope === "" || scope === "all") {
+  if (scope === null || scope === undefined || scope === "all") {
     return flattenCliScenarioGroups();
   }
-  const checks = cliScenarioGroups[scope];
-  if (!checks) {
+  if (!Object.hasOwn(cliScenarioGroups, scope)) {
     throw new Error(`Unknown CLI scope: ${scope}. Expected one of: all, ${getCliScopeNames().join(", ")}`);
   }
-  return checks;
+  return cliScenarioGroups[scope];
 }
 
 function renderCliScopeExecutionSummary(summary) {
@@ -34002,6 +34007,10 @@ function runCliScopeFilteringConsistencyUnit() {
     const duplicateNames = allNames.filter((name, index) => allNames.indexOf(name) !== index);
     if (allChecks.length !== groupedTotal) throw new Error(`CLI scope total mismatch: all=${allChecks.length} grouped=${groupedTotal}`);
     if (allByAlias.length !== allChecks.length) throw new Error("CLI all scope alias did not preserve full coverage");
+    const planningChecks = selectCliScenarioChecks("project-planning");
+    if (planningChecks.length === 0 || planningChecks.some(check => !check.name.startsWith("project-plan-"))) {
+      throw new Error("Project planning CLI scope is empty or includes unrelated checks");
+    }
     if (duplicateNames.length > 0) throw new Error(`CLI scope duplicate checks: ${duplicateNames.join(", ")}`);
     console.log("PASS cli-scope-filtering-consistency");
     return true;
@@ -34103,6 +34112,9 @@ function runCliScopeUnknownScopeHandlingUnit() {
     if (!message.includes("Unknown CLI scope: unknown") || !message.includes("artifact") || !message.includes("controlled-generation") || !message.includes("project-generation")) {
       throw new Error(`unknown CLI scope error mismatch: ${message}`);
     }
+    for (const scope of ["", "constructor", "__proto__"]) {
+      require("node:assert/strict").throws(() => selectCliScenarioChecks(scope), /Unknown CLI scope/);
+    }
     console.log("PASS cli-scope-unknown-scope-handling");
     return true;
   } catch (error) {
@@ -34112,7 +34124,11 @@ function runCliScopeUnknownScopeHandlingUnit() {
   }
 }
 
+const diagnostics = require("./scenarios/runtime-diagnostics");
+const planning = require("./scenarios/project-planning");
+
 const cliScenarioGroups = {
+  "project-planning": planning.cli,
   artifact: [
     runGovernanceArtifactQueryHelpOutputUnit,
     runGovernanceArtifactExportHelpOutputUnit,
@@ -34166,7 +34182,8 @@ const cliScenarioGroups = {
     runControlledRuntimeEventModelCliOutputUnit,
     runControlledRuntimeEventModelHelpOutputUnit,
     runControlledRuntimeObservabilityCliOutputUnit,
-    runControlledRuntimeObservabilityHelpOutputUnit
+    runControlledRuntimeObservabilityHelpOutputUnit,
+    ...diagnostics.cli
   ],
   "project-generation": [
     runProjectGenerationReadinessCliOutputUnit,
@@ -34195,6 +34212,7 @@ const cliScenarioGroups = {
 };
 
 const scenarioSuites = {
+  "project-planning": planning.all,
   artifacts: [
     runGovernanceArtifactFactoryConsistencyUnit,
     runGovernanceReadonlyContractConsistencyUnit,
@@ -34212,6 +34230,7 @@ const scenarioSuites = {
     runGovernanceConsolidationAuditConsistencyUnit
   ],
   governance: [
+    verifyGovernanceFixtures,
     runGovernanceArchitectureConsolidationInvariantsUnit,
     runGovernanceArtifactSchemaConsistencyUnit,
     runGovernanceStatusNormalizationUnit,
@@ -34276,9 +34295,12 @@ const scenarioSuites = {
     runControlledRuntimeStateModelRenderingUnit,
     runControlledRuntimeEventModelRenderingUnit,
     runControlledRuntimeObservabilityRenderingUnit,
+    diagnostics.rendering,
+    planning.rendering,
     runReadonlyRenderConsistencyUnit
   ],
   "runtime-architecture": [
+    ...diagnostics.all,
     runControlledRuntimeArchitectureConsistencyUnit,
     runControlledRuntimeArchitectureComponentOrderingUnit,
     runControlledRuntimeArchitecturePhaseOrderingUnit,
@@ -34612,14 +34634,14 @@ function runScenarioSuite(suiteName, options = {}) {
     console.log("  --cli-scope can only be used with --suite cli.");
     return 1;
   }
-  let suite = scenarioSuites[suiteName];
-  if (!suite) {
+  if (!Object.hasOwn(scenarioSuites, suiteName)) {
     console.log(`FAIL scenario-suite-${suiteName}`);
     console.log(`  Unknown suite. Expected one of: ${allSuites.join(", ")}`);
     return 1;
   }
+  let suite = scenarioSuites[suiteName];
   try {
-    if (suiteName === "cli") {
+    if (suiteName === "cli" && cliScope !== null) {
       suite = selectCliScenarioChecks(cliScope);
     }
   } catch (error) {
@@ -34629,6 +34651,7 @@ function runScenarioSuite(suiteName, options = {}) {
   }
   let failed = 0;
   let passed = 0;
+  const started = process.hrtime.bigint();
   for (const check of suite) {
     if (check()) passed += 1;
     else failed += 1;
@@ -34639,7 +34662,7 @@ function runScenarioSuite(suiteName, options = {}) {
     totalChecks: suite.length,
     passedChecks: passed,
     failedChecks: failed,
-    executionDurationMs: 0
+    executionDurationMs: Number((process.hrtime.bigint() - started) / 1000000n)
   }));
   if (suiteName === "cli") {
     console.log(renderCliScopeExecutionSummary({
@@ -37993,6 +38016,9 @@ async function main() {
   }
   if (!runControlledRuntimeObservabilityHelpOutputUnit()) {
     failed += 1;
+  }
+  for (const check of [verifyGovernanceFixtures, ...diagnostics.all, ...planning.all]) {
+    if (!check()) failed += 1;
   }
   if (!runCliHelpMainUnit()) {
     failed += 1;

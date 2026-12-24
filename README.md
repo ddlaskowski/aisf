@@ -1,21 +1,31 @@
 ﻿# 🏭 AI Software Factory
 
-AI-powered local development agent that can:
+AI Software Factory provides read-only project planning and local repair tools. Planning works offline without an API key. The separate `run` workflow handles existing-repository repair, validation and optional Git operations.
 
-* generate code
-* apply changes safely
-* run real validation
-* detect runtime errors
-* fix bugs automatically
-* install missing dependencies
-* auto-commit working solutions
-* produce final diff & reports
+## Current development milestone
 
----
+**v14.5 — Deterministic project planning**
 
-## ✨ Current Version
+## Quick start
 
-**v7.0 - Controlled Autonomy Readiness Layer**
+From the repository root with the development dependencies installed, build once and inspect a proposal.
+
+```powershell
+npm.cmd run build
+node dist/cli.js governance project-plan --help
+node dist/cli.js governance project-plan --name worklog --template node-cli --feature csv-export
+node dist/cli.js governance project-plan --name portfolio --template static-site --feature gallery --json
+```
+
+Choose `node-cli` with `csv-export`, `json-export` or `local-storage`, or `static-site` with `gallery`, `contact-form` or `multilingual`. Repeat `--feature` to combine compatible features. Each plan connects requirements to proposed files, capabilities, checks, human reviews, risks and recovery steps. Generation and execution stay disabled. The planner writes only to stdout.
+
+See the [planning guide](docs/project-planning-quickstart.md) for language and testing preferences, JSON inspection, errors and safety limits.
+
+### Runtime diagnostics
+
+v13.6–v13.10 connect the v13 models to the v12 contracts for static inspection. Run `node dist/cli.js governance controlled-runtime-diagnostics --json` to inspect definition relationships and safety flags. Findings describe model inconsistencies. No live state or telemetry is collected. The older project-generation preview commands retain their samples and advisory scores.
+
+### Earlier releases
 
 See [v1.5 Safe Patch Engine](docs/v1.5-safe-patch-engine.md) for the patch validation architecture, metadata, confidence scoring, and regression coverage.
 
@@ -127,34 +137,23 @@ v7.0 adds deterministic Controlled Autonomy Readiness analysis. It evaluates whe
 
 ---
 
-## 🧠 What It Does
+## Existing repository repair with `run`
 
-AI Software Factory turns a simple task like:
+The separate `run` command works on an existing repository. It can change files and run validation. For example, an operator might request a repair with the following command.
 
 ```bash
 npm run dev -- run --repo ../test-repo --task "Fix the bug in index.js"
 ```
 
-into a full automated pipeline:
+The repair workflow can propose changes, request approval, validate the result and retry eligible fixes. Auto-commit requires `--commit` and successful validation. The project planner and static diagnostics never invoke this workflow.
 
-```
-AI → propose changes → approval → apply → run code → detect errors
-→ install deps → retry → fix → validate → commit → success
-```
+## Repair features
 
----
+### 1. Legacy change proposals
 
-## ⚙️ Features
+The existing builder can propose multiple structured JSON operations. Its editor includes create, replace and modify operations. Supported single-file patches use the Safe Patch Engine. A project plan authorizes none of these operations.
 
-### 🧩 1. AI Code Generation
-
-* Multi-file support
-* Structured JSON operations
-* Create / Modify / Patch support
-
----
-
-### 🔧 2. Patch System (Safe Editing)
+### 2. Patch system
 
 * insertAfter
 * insertBefore

@@ -18,6 +18,9 @@ export type ProjectGenerationFileRole =
   | "metadata";
 
 export type ProjectGenerationFileType =
+  | "javascript"
+  | "html"
+  | "css"
   | "typescript"
   | "json"
   | "markdown"

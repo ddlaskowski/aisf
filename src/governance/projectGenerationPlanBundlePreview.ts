@@ -186,8 +186,8 @@ export function calculateProjectGenerationPlanBundleReadiness(sections: readonly
   };
 }
 
-export function createPlanBundleBlueprintSection(): ProjectGenerationPlanBundleSection {
-  const preview = createProjectGenerationBlueprintPreview({ title: "Project Generation Blueprint Preview", metadata: sectionMetadata("blueprint") });
+export function createPlanBundleBlueprintSection(supplied?: ReturnType<typeof createProjectGenerationBlueprintPreview>): ProjectGenerationPlanBundleSection {
+  const preview = supplied ?? createProjectGenerationBlueprintPreview({ title: "Project Generation Blueprint Preview", metadata: sectionMetadata("blueprint") });
   return createPlanBundleSection({
     sectionType: "blueprint",
     title: "Blueprint preview",
@@ -195,15 +195,17 @@ export function createPlanBundleBlueprintSection(): ProjectGenerationPlanBundleS
     score: preview.summary.completeness.score,
     level: preview.summary.completeness.level,
     entryCount: preview.summary.totalSections,
-    blockedCount: 0,
-    approvalRequiredCount: 0,
+    // Keep the historical sample rollup when no input was supplied.
+    blockedCount: supplied?.summary.blockedSections ?? 0,
+    approvalRequiredCount: supplied?.summary.requiresApprovalSections ?? 0,
     warnings: preview.summary.warnings,
     recommendations: preview.summary.recommendations
   });
 }
 
-export function createPlanBundleFilePlanSection(): ProjectGenerationPlanBundleSection {
-  const preview = createProjectGenerationFilePlanPreview({ title: "Project Generation File Plan Preview", metadata: sectionMetadata("file-plan") });
+export function createPlanBundleFilePlanSection(
+  preview = createProjectGenerationFilePlanPreview({ title: "Project Generation File Plan Preview", metadata: sectionMetadata("file-plan") })
+): ProjectGenerationPlanBundleSection {
   return createPlanBundleSection({
     sectionType: "filePlan",
     title: "File plan preview",
@@ -218,8 +220,9 @@ export function createPlanBundleFilePlanSection(): ProjectGenerationPlanBundleSe
   });
 }
 
-export function createPlanBundleDependencyPlanSection(): ProjectGenerationPlanBundleSection {
-  const preview = createProjectGenerationDependencyPlanPreview({ title: "Project Generation Dependency Plan Preview", metadata: sectionMetadata("dependency-plan") });
+export function createPlanBundleDependencyPlanSection(
+  preview = createProjectGenerationDependencyPlanPreview({ title: "Project Generation Dependency Plan Preview", metadata: sectionMetadata("dependency-plan") })
+): ProjectGenerationPlanBundleSection {
   return createPlanBundleSection({
     sectionType: "dependencyPlan",
     title: "Dependency plan preview",
@@ -234,8 +237,9 @@ export function createPlanBundleDependencyPlanSection(): ProjectGenerationPlanBu
   });
 }
 
-export function createPlanBundleValidationPlanSection(): ProjectGenerationPlanBundleSection {
-  const preview = createProjectGenerationValidationPlanPreview({ title: "Project Generation Validation Plan Preview", metadata: sectionMetadata("validation-plan") });
+export function createPlanBundleValidationPlanSection(
+  preview = createProjectGenerationValidationPlanPreview({ title: "Project Generation Validation Plan Preview", metadata: sectionMetadata("validation-plan") })
+): ProjectGenerationPlanBundleSection {
   return createPlanBundleSection({
     sectionType: "validationPlan",
     title: "Validation plan preview",
@@ -250,8 +254,9 @@ export function createPlanBundleValidationPlanSection(): ProjectGenerationPlanBu
   });
 }
 
-export function createPlanBundleApprovalPlanSection(): ProjectGenerationPlanBundleSection {
-  const preview = createProjectGenerationApprovalPlanPreview({ title: "Project Generation Approval Plan Preview", metadata: sectionMetadata("approval-plan") });
+export function createPlanBundleApprovalPlanSection(
+  preview = createProjectGenerationApprovalPlanPreview({ title: "Project Generation Approval Plan Preview", metadata: sectionMetadata("approval-plan") })
+): ProjectGenerationPlanBundleSection {
   return createPlanBundleSection({
     sectionType: "approvalPlan",
     title: "Approval plan preview",
@@ -266,8 +271,9 @@ export function createPlanBundleApprovalPlanSection(): ProjectGenerationPlanBund
   });
 }
 
-export function createPlanBundleRiskPlanSection(): ProjectGenerationPlanBundleSection {
-  const preview = createProjectGenerationRiskPlanPreview({ title: "Project Generation Risk Plan Preview", metadata: sectionMetadata("risk-plan") });
+export function createPlanBundleRiskPlanSection(
+  preview = createProjectGenerationRiskPlanPreview({ title: "Project Generation Risk Plan Preview", metadata: sectionMetadata("risk-plan") })
+): ProjectGenerationPlanBundleSection {
   return createPlanBundleSection({
     sectionType: "riskPlan",
     title: "Risk plan preview",
@@ -282,8 +288,9 @@ export function createPlanBundleRiskPlanSection(): ProjectGenerationPlanBundleSe
   });
 }
 
-export function createPlanBundleRollbackPlanSection(): ProjectGenerationPlanBundleSection {
-  const preview = createProjectGenerationRollbackPlanPreview({ title: "Project Generation Rollback Plan Preview", metadata: sectionMetadata("rollback-plan") });
+export function createPlanBundleRollbackPlanSection(
+  preview = createProjectGenerationRollbackPlanPreview({ title: "Project Generation Rollback Plan Preview", metadata: sectionMetadata("rollback-plan") })
+): ProjectGenerationPlanBundleSection {
   return createPlanBundleSection({
     sectionType: "rollbackPlan",
     title: "Rollback plan preview",
