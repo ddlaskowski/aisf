@@ -42,12 +42,15 @@ Only the JavaScript `node-cli` plan with `csv-export` and the exact path `src/ex
 
 ## Reviewed module interface
 
-Generator `node-cli-csv-exporter` version `1.0.0` describes a Node.js 18+ ES module. Its `.js` interpretation must be configured by a future project. The factory supplies no package manifest or sibling record module.
+Generator `node-cli-csv-exporter` version `1.0.1` describes a Node.js 18+ ES module. Its `.js` interpretation must be configured by a future project. The factory supplies no package manifest or sibling record module.
 
-The only export is `createCsvStream(columns, records)`. The [fixed template](../src/generation/generators/nodeCliCsvExporter.ts) defines the following behavior for review. **Runtime behavior has not been tested.**
+The only export is `createCsvStream(columns, records)`. The [fixed template](../src/generation/generators/nodeCliCsvExporter.ts) defines the following behavior for review. The [isolated worklog test](generated-csv-behavioral-verification.md) passed 123 of 123 checks on Node v24.24.0. This result leaves the preview pending and `behaviorVerified` false.
 
 - `columns` is a nonempty array of unique, nonblank string keys. Their exact order determines the header and every row. The caller chooses which fields are public.
 - `records` is a synchronous or asynchronous iterable of plain objects with ordinary or null prototypes. The caller supplies both arguments. No import from `records.js` is assumed.
+- A callable async iterator takes precedence. Only a null or undefined async method allows synchronous fallback. The exporter looks up the chosen method once and calls it with the original receiver after the header.
+- Synchronous iteration uses `for...of`. Both loops validate and encode directly. A `then` data field follows normal cell rules. A selected getter or function fails the stream without being called. Unselected getters and functions stay untouched. Version 1.0.0 could read a getter or let a callable `then` substitute an entire row.
+- A raw Promise is an invalid record, even if already fulfilled. An async producer may resolve a Promise itself and supply a plain object. The exporter sees only the value the producer supplies.
 - The result is a Node `Readable` of UTF-8 bytes. `Readable.from` pulls an async generator with stream backpressure. The header comes first, even with no records. Each row is encoded separately. Consumers must not rely on chunk boundaries.
 - Every cell is quoted. Embedded double quotes are doubled. Commas and embedded line breaks are preserved. Records end with CRLF. Missing own properties, `null`, `undefined` and empty strings all yield empty fields. Other accepted values are strings, finite numbers, booleans and bigints.
 - Invalid columns or a missing iterable cause a synchronous error. Invalid records, selected accessors, unsupported cells, unpaired surrogates in data or iteration errors can fail the stream after partial output. The consumer must handle errors.
@@ -97,4 +100,4 @@ node scripts/run-scenarios.js --suite source-generation
 node scripts/run-scenarios.js --suite cli --cli-scope source-generation
 ```
 
-The test harness compares a reviewed source digest and independent structural checks. It feeds the source to `node --input-type=module --check -` through stdin for syntax only. Guarded API and CLI tests check side effects separately. CSV round trips, stream errors, cancellation, backpressure and spreadsheet behavior still require a separately authorized behavioral test. Run the full legacy regression only in a disposable copy.
+The test harness compares a reviewed source digest and independent structural checks. It feeds the source to `node --input-type=module --check -` through stdin for syntax only. Guarded API and CLI tests check side effects separately. The [verification guide](generated-csv-behavioral-verification.md) lists the exact source and review identities, historical failures and isolated results for CSV bytes, stream errors, cancellation and backpressure. Only the exact worklog preview had Program V execution authorization. Other configurations sharing the bytes have their own reviews. Future execution requires separate authorization. Run the full legacy regression only in a disposable copy.

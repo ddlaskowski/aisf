@@ -47,21 +47,38 @@ export function createCsvStream(columns, records) {
       new Set(keys).size !== keys.length) {
     throw new TypeError("Column names must be distinct, nonblank strings.");
   }
-  if (records === null || typeof records !== "object" ||
-      (typeof records[Symbol.iterator] !== "function" &&
-       typeof records[Symbol.asyncIterator] !== "function")) {
-    throw new TypeError("Provide a synchronous or asynchronous iterable of records.");
+  const iterableError = "Provide a synchronous or asynchronous iterable of records.";
+  if (records === null || typeof records !== "object") {
+    throw new TypeError(iterableError);
+  }
+  const asyncMethod = records[Symbol.asyncIterator];
+  const useAsync = asyncMethod !== null && asyncMethod !== undefined;
+  const method = useAsync ? asyncMethod : records[Symbol.iterator];
+  if (typeof method !== "function") throw new TypeError(iterableError);
+
+  // Select the protocol once and open the iterator only after the header.
+  const source = {
+    [useAsync ? Symbol.asyncIterator : Symbol.iterator]() {
+      return Reflect.apply(method, records, []);
+    }
+  };
+
+  function encodeRecord(record) {
+    if (record === null || typeof record !== "object" || Array.isArray(record) ||
+        ![null, Object.prototype].includes(Object.getPrototypeOf(record))) {
+      throw new TypeError("Each CSV record must be a plain object.");
+    }
+    return encodeRow(keys.map(key => readCell(record, key)));
   }
 
   const header = encodeRow(keys);
   async function* rows() {
     yield header;
-    for await (const record of records) {
-      if (record === null || typeof record !== "object" || Array.isArray(record) ||
-          ![null, Object.prototype].includes(Object.getPrototypeOf(record))) {
-        throw new TypeError("Each CSV record must be a plain object.");
-      }
-      yield encodeRow(keys.map(key => readCell(record, key)));
+    if (useAsync) {
+      for await (const record of source) yield encodeRecord(record);
+    } else {
+      // Encode sync records before yielding so a field named then stays data.
+      for (const record of source) yield encodeRecord(record);
     }
   }
 
@@ -77,9 +94,15 @@ export function validateCsvModule(source: string) {
     && source.startsWith('import { Buffer } from "node:buffer";\nimport { Readable } from "node:stream";\n')
     && source.match(/^(?:export|import) /gm)?.length === 3
     && source.includes("export function createCsvStream(columns, records) {")
-    && source.includes("yield header;") && source.includes("for await (const record of records)")
-    && source.includes("yield encodeRow(keys.map(key => readCell(record, key)));")
-    && source.includes("return Readable.from(rows(), { objectMode: false });");
+    && source.includes("const asyncMethod = records[Symbol.asyncIterator];")
+    && source.includes("const method = useAsync ? asyncMethod : records[Symbol.iterator];")
+    && source.includes("return Reflect.apply(method, records, []);")
+    && source.includes("function encodeRecord(record) {")
+    && source.includes("return encodeRow(keys.map(key => readCell(record, key)));")
+    && source.includes("yield header;\n    if (useAsync) {\n      for await (const record of source) yield encodeRecord(record);")
+    && source.includes("for (const record of source) yield encodeRecord(record);")
+    && source.includes("return Readable.from(rows(), { objectMode: false });")
+    && source === csvModule();
   if (!complete) {
     return sourceFailure("SOURCE_GENERATION_FAILED", "invalid-generated-source", "source",
       "The CSV module failed structural checks. No source preview is available.");

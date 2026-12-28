@@ -92,12 +92,17 @@ module.exports = function edgeCases({ add, create, check, complete, observe }) {
             row.then = resolve => { calls++; resolve({ x: "replacement", then: "replacement" }); };
           }
           const stream = create([selected ? "then" : "x"], source === "sync" ? [row] : oneAsync(row));
-          const { bytes, ended, error, closed } = await observe(stream);
-          Object.assign(evidence, { source, selected, reads, calls, ended, closed, error: error?.name || null,
+          const { bytes, ended, error, closed, errors } = await observe(stream);
+          Object.assign(evidence, { source, selected, reads, calls, ended, closed, errors, error: error?.name || null,
             output: bytes.toString("utf8"), expected: selected ? "TypeError without invocation" : "original without invocation" });
           check(closed, "unclosed-thenable");
-          if (selected) check(error instanceof TypeError && !ended, "selected-then-bypassed-rejection");
-          else check(ended && !error && bytes.equals(Buffer.from('"x"\r\n"original"\r\n')), "record-substituted");
+          if (selected) {
+            check(error instanceof TypeError && errors === 1 && !ended, "selected-then-bypassed-rejection");
+            check(bytes.equals(Buffer.from('"then"\r\n')), "invalid-then-row");
+          } else {
+            check(ended && !error && !errors && bytes.equals(Buffer.from('"x"\r\n"original"\r\n')), "record-substituted");
+          }
+          check(row.x === "original", "record-mutated");
           check(!reads && !calls, "then-invoked");
         });
       }

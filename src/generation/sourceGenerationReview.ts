@@ -13,12 +13,13 @@ const review = freezePreview({
     "Node.js 18 or newer with .js interpreted as an ES module.",
     "createCsvStream(columns, records) returns a Node Readable of UTF-8 bytes with CRLF record separators.",
     "The caller supplies ordered, unique column names and a sync or async iterable of plain records. No sibling API is assumed.",
-    "Missing, null and undefined cells are empty. Other cells accept strings, booleans, finite numbers and bigints."
+    "Missing, null and undefined cells are empty. Other cells accept strings, booleans, finite numbers and bigints.",
+    "Synchronous records are read without awaiting them. Promise objects are invalid records. An async producer may resolve values before returning them."
   ],
   limitations: [
     "CSV quoting preserves formula-like text. It does not prevent spreadsheet evaluation.",
     "A later record or iteration error can leave a partial stream. The consumer must handle errors.",
-    "The module has not been executed. No target, package configuration or integration was verified."
+    "This preview does not execute the module. No target, package configuration or integration was verified."
   ],
   rejectionCriteria: [
     "Reject if the chosen columns, empty-cell policy or error handling would lose required information.",

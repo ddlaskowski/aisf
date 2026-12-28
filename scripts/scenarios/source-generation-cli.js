@@ -32,7 +32,8 @@ const rendering = check("source-generation-rendering-and-errors", () => {
     if (structured) assert.deepEqual(JSON.parse(rendered.output), failure);
   }
   for (const flag of ["--apply", "--execute", "--run", "--install", "--approve", "--write", "--output-file",
-    "--eval", "--input-file", "--patch", "--yes", "--delete", "--export", "--source"]) {
+    "--eval", "--input-file", "--patch", "--yes", "--delete", "--export", "--source",
+    "--run-pinned-csv", "--probe-isolation", "--digest", "--review-id", "--generator-version"]) {
     for (const value of [flag, flag + "=ignored"]) {
       const result = runProjectSourcePreviewCommand([...csv.slice(1), value, "--json"]);
       assert.equal(result.exitCode, 2);

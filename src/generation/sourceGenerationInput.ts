@@ -73,7 +73,7 @@ function csvInput(proposal: ProjectChangeProposal) {
       "The calculated proposal no longer matches the reviewed CSV generator contract.");
   }
   const input = freezePreview({
-    schemaVersion: 1, generatorId: "node-cli-csv-exporter", generatorVersion: "1.0.0",
+    schemaVersion: 1, generatorId: "node-cli-csv-exporter", generatorVersion: "1.0.1",
     proposalId: proposal.proposalId, proposalApprovalStatus: review.approvalStatus,
     project: { ...project, template, language }, target: target.plannedPath, fileRole: target.fileRole,
     responsibility: target.purpose,

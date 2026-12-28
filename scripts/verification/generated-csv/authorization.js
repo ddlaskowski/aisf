@@ -5,13 +5,15 @@ const { createHash } = require("node:crypto");
 const { isDeepStrictEqual } = require("node:util");
 const path = require("node:path");
 
-// Owner-provided test pins. Never derive them from a new preview or a CLI option.
+// Owner-pinned 1.0.1 content and unchanged proposal. The expected review ID
+// was derived from the verified 1.0.0 context before the generator changed.
+// Never adopt an ID returned by a new preview or a CLI option.
 const pin = Object.freeze({
-  generatorId: "node-cli-csv-exporter", generatorVersion: "1.0.0", contentSchemaVersion: 1,
-  target: "src/export/csv.js", language: "javascript", sourceByteCount: 2456, sourceLineCount: 64,
-  contentId: "sha256:8670ace7749eba9cd0a93b24407811f58ec976529de637911bdf3c7369fe119c",
+  generatorId: "node-cli-csv-exporter", generatorVersion: "1.0.1", contentSchemaVersion: 1,
+  target: "src/export/csv.js", language: "javascript", sourceByteCount: 3085, sourceLineCount: 81,
+  contentId: "sha256:7d3db252f4d09db88c208bdae797c11d0d9ce9047c071a7ef01f8f0d97a8cca9",
   proposalId: "sha256:b14d56cbcc65fdfb7f37b2a787c648ae6117a98100068c2d9d89a93ba4a971db",
-  reviewId: "sha256:86bd8a2a9ecd793db939cad54d8a083b960444719204216936c74c21d75c050b"
+  reviewId: "sha256:ad9cf5c60927118aab77edc6fbc063693a309f84220453c7ad539293e2916101"
 });
 const verified = new WeakMap();
 
@@ -48,6 +50,7 @@ function authorize({ proposal, preview }) {
   for (const [key, value] of Object.entries(pin)) requireMatch(preview[key] === value, "wrong-" + key);
   const bytes = Buffer.from(preview.source, "utf8");
   requireMatch(bytes.length === pin.sourceByteCount && bytes.toString("utf8") === preview.source &&
+    !preview.source.startsWith("\uFEFF") && !preview.source.includes("\r") && preview.source.endsWith("}\n") &&
     preview.source.split("\n").length - 1 === pin.sourceLineCount && digest(bytes) === pin.contentId, "source-integrity");
   const project = { name: "worklog", template: "node-cli", language: "javascript", features: ["csv-export"], testing: "standard" };
   requireMatch(isDeepStrictEqual(project, proposal.project) && isDeepStrictEqual(project, preview.project) &&

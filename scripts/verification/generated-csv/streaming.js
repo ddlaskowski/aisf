@@ -143,7 +143,15 @@ module.exports = function streaming({ add, create, check, isolation }) {
         heap = Math.max(heap, current.heapUsed);
       }
       sample();
+      // Report cumulative wall and process CPU time separately. Scheduling
+      // delays and GC can vary between runs. Neither value gates correctness.
+      const cpuStart = process.cpuUsage();
       const start = process.hrtime.bigint();
+      function timing() {
+        const wall = process.hrtime.bigint() - start;
+        const cpu = process.cpuUsage(cpuStart);
+        return { elapsedMs: Math.round(Number(wall) / 1000) / 1000, cpuMs: (cpu.user + cpu.system) / 1000 };
+      }
       const stream = create(["id", "tag"], lazy());
       for await (const chunk of stream) {
         bytes += chunk.length;
@@ -152,18 +160,18 @@ module.exports = function streaming({ add, create, check, isolation }) {
         for (const byte of chunk) if (byte === 10) lines++;
         if ((previous >> 8) !== (lines >> 8)) sample();
         if (lines - 1 >= next) {
-          progress.push({ produced, consumed: lines - 1, bytes });
+          progress.push({ produced, consumed: lines - 1, outstanding: produced - (lines - 1), bytes, ...timing() });
           next += n / 4;
         }
       }
-      const elapsedMs = Number(process.hrtime.bigint() - start) / 1e6;
+      const elapsed = timing();
       sample();
       const peak = isolation.cgroupVersion === 1 ? "memory/memory.max_usage_in_bytes" : "memory.peak";
       const peakFile = "/sys/fs/cgroup/" + peak;
       const fs = require("node:fs");
       const containerPeak = fs.existsSync(peakFile) ? Number(fs.readFileSync(peakFile, "utf8")) : null;
       Object.assign(evidence, { produced, completed: lines - 1, bytes, sha256: checksum.digest("hex"),
-        elapsedMs: Math.round(elapsedMs * 1000) / 1000, peakSampledRssBytes: rss, peakSampledHeapBytes: heap,
+        ...elapsed, peakSampledRssBytes: rss, peakSampledHeapBytes: heap,
         containerPeakToDateBytes: containerPeak, progress });
       check(produced === n && lines === n + 1 && stream.readableEnded && bytes === size &&
         evidence.sha256 === digest, "large-output");

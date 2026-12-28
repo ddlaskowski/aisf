@@ -76,6 +76,50 @@ function checks() {
         p.contentId = "sha256:" + createHash("sha256").update(p.source).digest("hex");
       }, "wrong-contentId");
     }],
+    ["revision-separation", () => {
+      // Reconstruct the rejected historical input in memory. Only the replaced
+      // lines are needed. This is a negative fixture, never an execution pin.
+      const current = fresh().preview;
+      const lines = current.source.split("\n");
+      lines.splice(44, 34, `  if (records === null || typeof records !== "object" ||
+      (typeof records[Symbol.iterator] !== "function" &&
+       typeof records[Symbol.asyncIterator] !== "function")) {
+    throw new TypeError("Provide a synchronous or asynchronous iterable of records.");
+  }
+
+  const header = encodeRow(keys);
+  async function* rows() {
+    yield header;
+    for await (const record of records) {
+      if (record === null || typeof record !== "object" || Array.isArray(record) ||
+          ![null, Object.prototype].includes(Object.getPrototypeOf(record))) {
+        throw new TypeError("Each CSV record must be a plain object.");
+      }
+      yield encodeRow(keys.map(key => readCell(record, key)));
+    }
+  }`);
+      const oldSource = lines.join("\n");
+      const history = {
+        generatorVersion: "1.0.0", sourceByteCount: 2456, sourceLineCount: 64,
+        contentId: "sha256:8670ace7749eba9cd0a93b24407811f58ec976529de637911bdf3c7369fe119c",
+        reviewId: "sha256:86bd8a2a9ecd793db939cad54d8a083b960444719204216936c74c21d75c050b"
+      };
+      assert.equal("sha256:" + createHash("sha256").update(oldSource).digest("hex"), history.contentId);
+      assert.equal(Buffer.byteLength(oldSource), history.sourceByteCount);
+      assert.equal(oldSource.split("\n").length - 1, history.sourceLineCount);
+      const oldReview = structuredClone(current.review);
+      oldReview.assumptions.pop();
+      oldReview.limitations[2] = "The module has not been executed. No target, package configuration or integration was verified.";
+      rejected(p => { p.source = oldSource; }, "source-integrity");
+      rejected(p => Object.assign(p, history, { review: oldReview }), "wrong-generatorVersion");
+      rejected(p => Object.assign(p, history, { source: oldSource, review: oldReview }), "wrong-generatorVersion");
+      rejected(p => { p.contentId = history.contentId; }, "wrong-contentId");
+      rejected(p => { p.reviewId = history.reviewId; }, "wrong-reviewId");
+      rejected(p => { p.review = oldReview; }, "review-integrity");
+      rejected(p => { p.review.extra = "not in the reviewed context"; }, "review-integrity");
+      rejected(p => { p.review.assumptions[4] = "Changed Promise policy"; }, "review-integrity");
+      rejected(p => { p.review.limitations[2] = oldReview.limitations[2]; }, "review-integrity");
+    }],
     ["source-integrity", () => {
       for (const key of Object.keys(pin)) {
         rejected(p => { p[key] = "altered"; }, "wrong-" + key);
@@ -108,7 +152,8 @@ function checks() {
     }],
     ["invalid-options", () => {
       const invalid = ["--source", "--file", "--input-file", "--command", "--image", "--digest",
-        "--script", "--execute", "--exec", "--override", "--write", "--unknown"];
+        "--script", "--execute", "--exec", "--override", "--write", "--unknown", "--review-id",
+        "--content-id", "--generator-version", "--source-base64", "--run-legacy-csv"];
       optionsDenied(invalid.flatMap(flag => [[flag, "value"], [...optIn, flag, "value"], [...optIn, flag + "=value"]]));
       optionsDenied([[...optIn, "value"], [...optIn, "--json", "--json"], [...optIn, "--self-test"]]);
     }],
@@ -170,6 +215,15 @@ function checks() {
       assert.equal(new Set(list.map(item => item.group + "/" + item.name)).size, list.length);
       const data = { actual: pin.contentId, results: list.map(test => ({ ...test, status: "PASS", evidence: {} })) };
       assert.equal(summarize(data).summary.passed, list.length);
+      const { coverage } = summarize(data);
+      assert.deepEqual(coverage.original, { executed: 88, passed: 88, failed: 0 });
+      assert.deepEqual(coverage.added, { executed: 35, passed: 35, failed: 0 });
+      const added = data.results.find(row => row.group === "record-consumption");
+      added.status = "FAIL";
+      assert.equal(summarize(data).coverage.added.failed, 1);
+      assert.equal(summarize(data).coverage.original.failed, 0);
+      added.status = "PASS";
+      assert.throws(() => summarize({ ...data, actual: "other" }), /invalid-guest-evidence/);
       data.results[0].status = "FAIL";
       assert.equal(summarize(data).status, "FAIL");
       assert.equal(summarize(data).summary.failed, 1);

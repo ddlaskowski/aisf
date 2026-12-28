@@ -7,7 +7,7 @@ const limitations = [
   "Evidence applies only to the pinned content and measured Linux environment. Production review is pending.",
   "Missing, null, undefined and empty strings share a cell. CSV text cannot preserve all JavaScript types.",
   "Quoted headers and values retain formula-like text. Spreadsheet safety is unverified.",
-  "Treat accessors and callable then properties as unsafe. Sync input can be awaited before descriptor checks.",
+  "The exporter consumes sync records directly. An async producer may resolve values before returning them.",
   "Only cooperative producers are tested. Cancellation need not settle an indefinitely pending operation.",
   "Memory figures are observations. Container peaks include earlier checks in the same process."
 ];
@@ -20,10 +20,16 @@ function summarize(data) {
         return row?.group === group && row.name === name && ["PASS", "FAIL"].includes(row.status) &&
           row.evidence && typeof row.evidence === "object";
       })) throw new Error("invalid-guest-evidence");
-  const executed = planned.length;
-  const failed = data.results.filter(row => row.status === "FAIL").length;
-  return { status: failed ? "FAIL" : "PASS", execution: "isolated-test-only", guestContentId: data.actual,
-    summary: { planned: executed, executed, passed: executed - failed, failed, blocked: 0 },
+  function totals(rows) {
+    const executed = rows.length;
+    const failed = rows.filter(row => row.status === "FAIL").length;
+    return { executed, passed: executed - failed, failed };
+  }
+  const summary = totals(data.results);
+  const added = row => row.group === "record-consumption";
+  return { status: summary.failed ? "FAIL" : "PASS", execution: "isolated-test-only", guestContentId: data.actual,
+    summary: { planned: planned.length, ...summary, blocked: 0 },
+    coverage: { original: totals(data.results.filter(row => !added(row))), added: totals(data.results.filter(added)) },
     results: data.results, limitations };
 }
 
@@ -46,10 +52,12 @@ function render(report) {
     const name = row.group ? row.group + "/" + row.name : row.name;
     lines.push(row.status + " " + name + (row.reason ? "  " + row.reason : ""));
     if (row.evidence && (row.status !== "PASS" || row.evidence.csv ||
-        ["thenables", "backpressure", "scale", "errors", "cancellation", "runtime"].includes(row.group))) {
+        ["thenables", "record-consumption", "backpressure", "scale", "errors", "cancellation", "runtime"].includes(row.group))) {
       lines.push("  " + JSON.stringify(row.evidence));
     }
   }
+  if (report.coverage) lines.push("Original checks  " + JSON.stringify(report.coverage.original),
+    "Additional checks  " + JSON.stringify(report.coverage.added));
   if (report.summary) lines.push("Totals  " + JSON.stringify(report.summary));
   for (const item of report.cleanup) lines.push("Cleanup  " + item.name + (item.absent ? " removed" : " unconfirmed"));
   if (report.limitations) lines.push(...report.limitations);

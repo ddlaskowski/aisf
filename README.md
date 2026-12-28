@@ -4,9 +4,9 @@ AI Software Factory provides project planning, single-file proposals, a JavaScri
 
 ## Current development milestone
 
-**v15.5–v15.9 — Isolated behavioral verification of the JavaScript CSV exporter**
+**v15.10 — JavaScript CSV exporter 1.0.1**
 
-The [test-only verifier](docs/generated-csv-behavioral-verification.md) ran 88 checks against the pinned preview. Four failed. A synchronous record with a `then` property can trigger a getter or silently replace exported data. Review remains pending. After building, run `node scripts/verify-generated-csv.js --self-test` to check the harness without Docker or generated execution.
+The exporter now reads synchronous records without awaiting them. This prevents a `then` getter from running or a callable `then` from replacing a row. The [isolated worklog verification](docs/generated-csv-behavioral-verification.md) passed all 88 original checks and 35 additions. The [source preview](docs/source-generation-quickstart.md) still requires human review and cannot run or write the module. After building, run `node scripts/verify-generated-csv.js --self-test` to check the harness without Docker or generated execution.
 
 ## Quick start
 

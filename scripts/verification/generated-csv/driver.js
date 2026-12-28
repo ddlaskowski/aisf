@@ -5,6 +5,7 @@ const { fixtures, readCsv } = require("./fixtures");
 const functional = require("./functional");
 const edgeCases = require("./edge-cases");
 const streaming = require("./streaming");
+const recordConsumption = require("./record-consumption");
 
 // Registration only builds the fixed test list. No generated function exists on
 // the host. Callbacks are invoked exclusively by the guest below.
@@ -41,6 +42,7 @@ function register(create, isolation) {
   functional(api);
   edgeCases(api);
   streaming(api);
+  recordConsumption(api);
   return cases;
 }
 
@@ -50,11 +52,11 @@ function catalog() {
 
 // This function is included verbatim in the trusted guest program. It is not
 // exported or called on the host. A failing guest probe never reaches it.
-async function exercise(isolation, encoded, contentId) {
+async function exercise(isolation, encoded, contentId, byteCount) {
   const turn = require("node:timers/promises").setImmediate;
   const bytes = Buffer.from(encoded, "base64");
   const actual = "sha256:" + require("node:crypto").createHash("sha256").update(bytes).digest("hex");
-  if (actual !== contentId || bytes.length !== 2456 || bytes.toString("base64") !== encoded ||
+  if (actual !== contentId || bytes.length !== byteCount || bytes.toString("base64") !== encoded ||
       process.platform !== "linux" || process.getuid() !== 1000 || process.env.HOSTNAME !== "aisf-csv") {
     return { blocked: "probe-payload" };
   }
@@ -101,9 +103,10 @@ async function exercise(isolation, encoded, contentId) {
 // input path, script parameter, command construction from a preview or temp file.
 function program(identity) {
   const encoded = consume(identity);
-  const functions = [fixtures, readCsv, functional, edgeCases, streaming, register, exercise];
+  const functions = [fixtures, readCsv, functional, edgeCases, streaming, recordConsumption, register, exercise];
   return "async isolation => {\n" + functions.map(fn => fn.toString()).join("\n") +
-    "\nreturn exercise(isolation," + JSON.stringify(encoded) + "," + JSON.stringify(pin.contentId) + ");\n}";
+    "\nreturn exercise(isolation," + JSON.stringify(encoded) + "," +
+    JSON.stringify(pin.contentId) + "," + pin.sourceByteCount + ");\n}";
 }
 
 module.exports = { catalog, program };

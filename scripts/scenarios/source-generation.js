@@ -58,7 +58,7 @@ const units = [
     assert.equal(result.fileRole, "source");
     assert.equal(result.language, "javascript");
     assert.equal(result.generatorId, "node-cli-csv-exporter");
-    assert.equal(result.generatorVersion, "1.0.0");
+    assert.equal(result.generatorVersion, "1.0.1");
     assert.equal(result.contentSchemaVersion, 1);
     assert.equal(result.responsibility, p.target.purpose);
     for (const key of ["project", "requirements", "relatedFiles", "validationExpectations", "dependencies", "risks", "compatibility"]) {
@@ -187,8 +187,8 @@ const units = [
   }),
   check("source-generation-reviewed-source", () => {
     const { source } = preview();
-    // Independently reviewed v1.0.0 bytes. A new template needs a fresh review.
-    assert.equal(hash(source), "sha256:8670ace7749eba9cd0a93b24407811f58ec976529de637911bdf3c7369fe119c");
+    // Owner-specified 1.0.1 bytes, independently reconstructed before implementation.
+    assert.equal(hash(source), "sha256:7d3db252f4d09db88c208bdae797c11d0d9ce9047c071a7ef01f8f0d97a8cca9");
     assert.ok(source.endsWith("}\n") && !source.includes("\r"));
     assert.deepEqual(source.match(/^import .*$/gm), ['import { Buffer } from "node:buffer";', 'import { Readable } from "node:stream";']);
     assert.deepEqual(source.match(/^export .*$/gm), ["export function createCsvStream(columns, records) {"]);
@@ -196,7 +196,8 @@ const units = [
       "new Set(keys).size !== keys.length", "value === null || value === undefined", "Number.isFinite(value)",
       `text.replaceAll('"', '""')`, 'Buffer.from(cells.map(quoteCell).join(",") + "\\r\\n", "utf8")',
       "Object.getOwnPropertyDescriptor(record, key)", "const header = encodeRow(keys);", "yield header;",
-      "for await (const record of records)", "yield encodeRow(keys.map(key => readCell(record, key)))",
+      "for (const record of source) yield encodeRecord(record);", "for await (const record of source) yield encodeRecord(record);",
+      "return encodeRow(keys.map(key => readCell(record, key)));",
       "Readable.from(rows(), { objectMode: false })", "throw new TypeError", "formula-like"
     ]) assert.ok(source.includes(fragment), fragment);
     assert.ok(source.indexOf("yield header;") < source.indexOf("for await"));
@@ -205,6 +206,30 @@ const units = [
     assert.equal(validateCsvModule(source), undefined);
     for (const damaged of ["", source.slice(0, -4), source.replace("yield header;", ""), source + "export {};\n"]) {
       rejected(validateCsvModule(damaged), "invalid-generated-source");
+    }
+  }),
+  check("source-generation-csv-iteration", () => {
+    const { source, sourceByteCount, sourceLineCount, proposalId, reviewId } = preview();
+    assert.equal(sourceByteCount, 3085);
+    assert.equal(sourceLineCount, 81);
+    assert.equal(proposalId, "sha256:b14d56cbcc65fdfb7f37b2a787c648ae6117a98100068c2d9d89a93ba4a971db");
+    assert.equal(reviewId, "sha256:ad9cf5c60927118aab77edc6fbc063693a309f84220453c7ad539293e2916101");
+    assert.equal(source.match(/records\[Symbol\.(?:asyncIterator|iterator)\]/g).length, 2);
+    assert.equal(source.match(/for await\b/g).length, 1);
+    assert.equal(source.match(/yield encodeRecord\(record\);/g).length, 2);
+    assert.doesNotMatch(source, /await record\b|yield record\b|for await \(const record of records\)/);
+    const { validateCsvModule } = require("../../dist/generation/generators/nodeCliCsvExporter.js");
+    for (const [part, replacement] of [
+      ["asyncMethod !== null && asyncMethod !== undefined", "Boolean(asyncMethod)"],
+      ["useAsync ? asyncMethod : records[Symbol.iterator]", "records[Symbol.iterator] || asyncMethod"],
+      ["Reflect.apply(method, records, [])", "method()"],
+      ["function encodeRecord(record)", "async function encodeRecord(record)"],
+      ["if (useAsync) {", "if (!useAsync) {"],
+      ["for (const record of source)", "for await (const record of source)"],
+      ["yield encodeRecord(record);", "yield record;"]
+    ]) {
+      assert.ok(source.includes(part), part);
+      rejected(validateCsvModule(source.replace(part, replacement)), "invalid-generated-source");
     }
   }),
   check("source-generation-esm-syntax-stdin", () => {
@@ -251,7 +276,8 @@ const units = [
         }
       }
     }
-    assert.ok(eligible && targets > eligible);
+    assert.deepEqual([plans, targets, eligible, targets - eligible], [48, 432, 8, 424]);
+    assert.ok(contents.has("sha256:7d3db252f4d09db88c208bdae797c11d0d9ce9047c071a7ef01f8f0d97a8cca9"));
     assert.equal(ids.size, eligible);
     assert.equal(contents.size, 1);
     console.log(`  Verified ${plans} plans and ${targets} proposals. ${eligible} eligible CSV previews, ${targets - eligible} rejected.`);
