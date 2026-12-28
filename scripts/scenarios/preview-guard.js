@@ -1,4 +1,4 @@
-// Preload only in an isolated CLI test child. Catch attempts even when
+// Preload only in an isolated test child. Catch attempts even when
 // application code swallows the exception or exits successfully.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -19,13 +19,15 @@ for (const name of ["appendFile", "chmod", "chown", "copyFile", "cp", "createWri
   deny(fs.promises, name, "fs.promises." + name);
 }
 for (const target of [fs, fs.promises]) {
-  for (const name of ["open", "openSync", "readFile", "readFileSync", "readdir", "readdirSync"]) {
+  for (const name of ["open", "openSync", "readFile", "readFileSync", "readdir", "readdirSync",
+    "existsSync", "stat", "statSync", "lstat", "lstatSync", "access", "accessSync", "createReadStream"]) {
     const original = target[name];
     if (!original) continue;
     target[name] = function (file, ...args) {
       const flags = args[0] ?? "r";
       const writing = name.startsWith("open") && (typeof flags === "string" ? /[aw+]/.test(flags) : flags !== fs.constants.O_RDONLY);
-      const local = typeof file === "string" && path.resolve(file).startsWith(process.cwd() + path.sep);
+      const relative = typeof file === "string" ? path.relative(process.cwd(), path.resolve(file)) : undefined;
+      const local = relative !== undefined && !path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(".." + path.sep);
       if (writing || local) {
         attempted.add("fs." + name);
         throw new Error(`Unexpected preview operation: fs.${name}`);
@@ -46,9 +48,21 @@ deny(require("node:dgram").Socket.prototype, "send", "datagram.send");
 deny(require("node:dns"), "lookup", "dns.lookup");
 require("node:module").syncBuiltinESMExports();
 
+// Once modules have loaded, direct planner calls need no filesystem at all.
+module.exports.denyPreviewReads = function () {
+  for (const target of [fs, fs.promises]) {
+    for (const name of ["read", "readv", "access", "exists", "lstat", "stat", "readdir", "readFile", "readlink",
+      "open", "opendir", "realpath", "createReadStream", "watch", "watchFile"]) {
+      deny(target, name, "fs." + name);
+      deny(target, name + "Sync", "fs." + name + "Sync");
+    }
+  }
+  require("node:module").syncBuiltinESMExports();
+};
+
 process.on("exit", () => {
   for (const file of Object.keys(require.cache)) {
-    if (/[\\/]node_modules[\\/](openai|dotenv)[\\/]|[\\/]dist[\\/](orchestrator|agents|ai|patchEngine)[\\/]/.test(file)) {
+    if (/[\\/]node_modules[\\/](openai|dotenv)[\\/]|[\\/]dist[\\/](orchestrator|agents|ai|patchEngine|tools[\\/](fileEditor|commandRunner|gitTool)\.js$)(?:[\\/]|$)/.test(file)) {
       attempted.add("loaded " + path.basename(file));
     }
   }

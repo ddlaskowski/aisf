@@ -16,7 +16,7 @@ const extensions: Record<ProjectGenerationFileType, string[]> = {
   markdown: ["md"], test: ["js", "ts"], script: ["js"], metadata: ["json"]
 };
 
-function validPath(path: string) {
+export function isCanonicalProjectPath(path: unknown): path is string {
   return typeof path === "string" && path.split("/").every(part =>
     /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(part) && !isReservedName(part.split(".")[0]));
 }
@@ -26,7 +26,7 @@ export function validatePlannedFiles(entries: readonly ProjectGenerationFilePlan
   const paths = new Map<string, ProjectGenerationFileRole>();
   const targets = new Set(entries.map(row => row.plannedPath));
   for (const { plannedPath: path, fileRole, fileType, dependsOn } of entries) {
-    if (!validPath(path)) {
+    if (!isCanonicalProjectPath(path)) {
       issues.push({ code: "invalid-path", path, message: "Use a normalized, project-relative path with forward slashes." });
       continue;
     }
@@ -42,7 +42,7 @@ export function validatePlannedFiles(entries: readonly ProjectGenerationFilePlan
       issues.push({ code: "unsupported-type", path, message: "The planned file type is unsupported or disagrees with its extension." });
     }
     for (const dependency of dependsOn) {
-      if (!validPath(dependency) || dependency === path || !targets.has(dependency)) {
+      if (!isCanonicalProjectPath(dependency) || dependency === path || !targets.has(dependency)) {
         issues.push({ code: "invalid-dependency", path, message: `Expected another planned file at '${dependency}'.` });
       }
     }

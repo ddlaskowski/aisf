@@ -1,25 +1,31 @@
 ﻿# 🏭 AI Software Factory
 
-AI Software Factory provides read-only project planning and local repair tools. Planning works offline without an API key. The separate `run` workflow handles existing-repository repair, validation and optional Git operations.
+AI Software Factory provides project planning, single-file proposals, a JavaScript CSV source preview and local repair tools. The previews work offline without an API key. The separate `run` workflow handles existing-repository repair, validation and optional Git operations.
 
 ## Current development milestone
 
-**v14.5 — Deterministic project planning**
+**v15.4 — Deterministic JavaScript CSV source preview**
 
 ## Quick start
 
-From the repository root with the development dependencies installed, build once and inspect a proposal.
+Build from the repository root with development dependencies installed. Inspect a plan, select one file and preview its source.
 
 ```powershell
 npm.cmd run build
 node dist/cli.js governance project-plan --help
 node dist/cli.js governance project-plan --name worklog --template node-cli --feature csv-export
 node dist/cli.js governance project-plan --name portfolio --template static-site --feature gallery --json
+node dist/cli.js governance project-proposal --name worklog --template node-cli --feature csv-export --file src/export/csv.js
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --file src/export/csv.js
 ```
 
-Choose `node-cli` with `csv-export`, `json-export` or `local-storage`, or `static-site` with `gallery`, `contact-form` or `multilingual`. Repeat `--feature` to combine compatible features. Each plan connects requirements to proposed files, capabilities, checks, human reviews, risks and recovery steps. Generation and execution stay disabled. The planner writes only to stdout.
+Choose `node-cli` with `csv-export`, `json-export` or `local-storage`, or `static-site` with `gallery`, `contact-form` or `multilingual`. Repeat `--feature` to combine compatible features. Each plan connects requirements to proposed files, capabilities, checks, human reviews, risks and recovery steps. The planner prints to stdout without generating or executing code.
 
-See the [planning guide](docs/project-planning-quickstart.md) for language and testing preferences, JSON inspection, errors and safety limits.
+`project-proposal` accepts exactly one planned path. Add `--json` to inspect the originating requirements, related files, expected checks, risks, pending reviews and recovery steps. The path says nothing about whether a file exists. The SHA-256 identifier lets reviewers compare specifications and grants no authority. Safe Patch cannot create files. The proposal command generates no source.
+
+`project-source-preview` supports only `src/export/csv.js` in a JavaScript `node-cli` plan with `csv-export`. It prints one ES module in memory for human review. Add `--json` for the exact source string, proposal ID, content ID and review ID. Review remains pending. The preview never writes, imports, executes or applies the module. The test harness checks syntax only. Runtime CSV behavior remains unverified.
+
+See the [planning guide](docs/project-planning-quickstart.md), [proposal guide](docs/project-proposals-quickstart.md) and [source preview guide](docs/source-generation-quickstart.md) for examples and limitations.
 
 ### Runtime diagnostics
 
@@ -151,7 +157,7 @@ The repair workflow can propose changes, request approval, validate the result a
 
 ### 1. Legacy change proposals
 
-The existing builder can propose multiple structured JSON operations. Its editor includes create, replace and modify operations. Supported single-file patches use the Safe Patch Engine. A project plan authorizes none of these operations.
+The existing builder can propose multiple structured JSON operations. The editor supports direct whole-file writes, legacy text edits and Safe Patch operations. Historical “sole mutation layer” statements describe the controlled generation design. The [mutation assessment](docs/architecture/mutation-boundary-assessment.md) distinguishes those boundaries from legacy `run` behavior. See also the [seven optional repair regressions](docs/architecture/repair-regression-investigation.md).
 
 ### 2. Patch system
 
@@ -13164,7 +13170,7 @@ Pipeline:
 * Stack trace parsing and error context collection
 * Lightweight dependency scanning
 * Multi-file read / single-file patch target selection
-* Safe Patch Engine remains the only mutation layer
+* Safe Patch Engine for supported text operations. See the [editor boundaries](docs/architecture/mutation-boundary-assessment.md).
 
 ### v1.7
 

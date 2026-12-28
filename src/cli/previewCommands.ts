@@ -1,4 +1,6 @@
 import { runProjectPlanCommand } from "./projectPlanCommand.js";
+import { runProjectProposalCommand } from "./projectProposalCommand.js";
+import { runProjectSourcePreviewCommand } from "./projectSourcePreviewCommand.js";
 import { inspectControlledRuntime } from "../governance/controlledRuntimeConsistency.js";
 import type { ControlledRuntimeDiagnosticsPreview } from "../governance/controlledRuntimeDiagnosticsPreview.js";
 import { renderCliSection, renderReadonlyNotice } from "./render/cliRenderers.js";
@@ -30,6 +32,8 @@ export function runPreviewCommand(args: readonly string[]): { output: string; ex
   if (args[0] !== "governance") return;
   const options = args.slice(2);
   if (args[1] === "project-plan") return runProjectPlanCommand(options);
+  if (args[1] === "project-proposal") return runProjectProposalCommand(options);
+  if (args[1] === "project-source-preview") return runProjectSourcePreviewCommand(options);
   if (args[1] === "controlled-runtime-diagnostics") {
     const json = options.includes("--json");
     if (options.some(arg => !["--json", "--help", "-h"].includes(arg))) {

@@ -34011,6 +34011,14 @@ function runCliScopeFilteringConsistencyUnit() {
     if (planningChecks.length === 0 || planningChecks.some(check => !check.name.startsWith("project-plan-"))) {
       throw new Error("Project planning CLI scope is empty or includes unrelated checks");
     }
+    const proposalChecks = selectCliScenarioChecks("project-proposals");
+    if (!proposalChecks.length || proposalChecks.some(check => !check.name.startsWith("project-proposal-"))) {
+      throw new Error("Project proposal CLI scope is empty or includes unrelated checks");
+    }
+    const sourceChecks = selectCliScenarioChecks("source-generation");
+    if (!sourceChecks.length || sourceChecks.some(check => !check.name.startsWith("project-source-preview-"))) {
+      throw new Error("Source generation CLI scope is empty or includes unrelated checks");
+    }
     if (duplicateNames.length > 0) throw new Error(`CLI scope duplicate checks: ${duplicateNames.join(", ")}`);
     console.log("PASS cli-scope-filtering-consistency");
     return true;
@@ -34126,9 +34134,13 @@ function runCliScopeUnknownScopeHandlingUnit() {
 
 const diagnostics = require("./scenarios/runtime-diagnostics");
 const planning = require("./scenarios/project-planning");
+const proposals = require("./scenarios/project-proposals");
+const sourceGeneration = require("./scenarios/source-generation");
 
 const cliScenarioGroups = {
   "project-planning": planning.cli,
+  "project-proposals": proposals.cli,
+  "source-generation": sourceGeneration.cli,
   artifact: [
     runGovernanceArtifactQueryHelpOutputUnit,
     runGovernanceArtifactExportHelpOutputUnit,
@@ -34213,6 +34225,8 @@ const cliScenarioGroups = {
 
 const scenarioSuites = {
   "project-planning": planning.all,
+  "project-proposals": proposals.all,
+  "source-generation": sourceGeneration.all,
   artifacts: [
     runGovernanceArtifactFactoryConsistencyUnit,
     runGovernanceReadonlyContractConsistencyUnit,
@@ -34297,6 +34311,8 @@ const scenarioSuites = {
     runControlledRuntimeObservabilityRenderingUnit,
     diagnostics.rendering,
     planning.rendering,
+    proposals.rendering,
+    sourceGeneration.rendering,
     runReadonlyRenderConsistencyUnit
   ],
   "runtime-architecture": [
@@ -38017,7 +38033,7 @@ async function main() {
   if (!runControlledRuntimeObservabilityHelpOutputUnit()) {
     failed += 1;
   }
-  for (const check of [verifyGovernanceFixtures, ...diagnostics.all, ...planning.all]) {
+  for (const check of [verifyGovernanceFixtures, ...diagnostics.all, ...planning.all, ...proposals.all, ...sourceGeneration.all]) {
     if (!check()) failed += 1;
   }
   if (!runCliHelpMainUnit()) {
