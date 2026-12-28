@@ -34136,6 +34136,7 @@ const diagnostics = require("./scenarios/runtime-diagnostics");
 const planning = require("./scenarios/project-planning");
 const proposals = require("./scenarios/project-proposals");
 const sourceGeneration = require("./scenarios/source-generation");
+const csvVerifier = require("./scenarios/generated-csv-verification");
 
 const cliScenarioGroups = {
   "project-planning": planning.cli,
@@ -34227,6 +34228,7 @@ const scenarioSuites = {
   "project-planning": planning.all,
   "project-proposals": proposals.all,
   "source-generation": sourceGeneration.all,
+  "generated-csv-verification": csvVerifier,
   artifacts: [
     runGovernanceArtifactFactoryConsistencyUnit,
     runGovernanceReadonlyContractConsistencyUnit,
@@ -38033,7 +38035,7 @@ async function main() {
   if (!runControlledRuntimeObservabilityHelpOutputUnit()) {
     failed += 1;
   }
-  for (const check of [verifyGovernanceFixtures, ...diagnostics.all, ...planning.all, ...proposals.all, ...sourceGeneration.all]) {
+  for (const check of [verifyGovernanceFixtures, ...diagnostics.all, ...planning.all, ...proposals.all, ...sourceGeneration.all, ...csvVerifier]) {
     if (!check()) failed += 1;
   }
   if (!runCliHelpMainUnit()) {

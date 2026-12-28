@@ -4,7 +4,9 @@ AI Software Factory provides project planning, single-file proposals, a JavaScri
 
 ## Current development milestone
 
-**v15.4 — Deterministic JavaScript CSV source preview**
+**v15.5–v15.9 — Isolated behavioral verification of the JavaScript CSV exporter**
+
+The [test-only verifier](docs/generated-csv-behavioral-verification.md) ran 88 checks against the pinned preview. Four failed. A synchronous record with a `then` property can trigger a getter or silently replace exported data. Review remains pending. After building, run `node scripts/verify-generated-csv.js --self-test` to check the harness without Docker or generated execution.
 
 ## Quick start
 
@@ -23,7 +25,7 @@ Choose `node-cli` with `csv-export`, `json-export` or `local-storage`, or `stati
 
 `project-proposal` accepts exactly one planned path. Add `--json` to inspect the originating requirements, related files, expected checks, risks, pending reviews and recovery steps. The path says nothing about whether a file exists. The SHA-256 identifier lets reviewers compare specifications and grants no authority. Safe Patch cannot create files. The proposal command generates no source.
 
-`project-source-preview` supports only `src/export/csv.js` in a JavaScript `node-cli` plan with `csv-export`. It prints one ES module in memory for human review. Add `--json` for the exact source string, proposal ID, content ID and review ID. Review remains pending. The preview never writes, imports, executes or applies the module. The test harness checks syntax only. Runtime CSV behavior remains unverified.
+`project-source-preview` supports only `src/export/csv.js` in a JavaScript `node-cli` plan with `csv-export`. It prints one ES module in memory for human review. Add `--json` for the exact source string, proposal ID, content ID and review ID. Review remains pending. The preview never writes, imports, executes or applies the module.
 
 See the [planning guide](docs/project-planning-quickstart.md), [proposal guide](docs/project-proposals-quickstart.md) and [source preview guide](docs/source-generation-quickstart.md) for examples and limitations.
 
