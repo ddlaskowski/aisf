@@ -26,6 +26,7 @@ const capabilities: Record<RequirementId, Capability[]> = {
     recordJson
   ],
   worklog: [{ name: "Map", type: "runtime", purpose: "Keep each session’s entries in insertion order and group minutes by exact date and project." }],
+  "worklog-cli": [recordJson],
   "local-storage": [
     { name: "node:fs/promises", type: "runtime", purpose: "Isolate future local data access behind an adapter." },
     recordJson
@@ -47,8 +48,15 @@ const typescript: Capability[] = [
 export function createDependencyPlanFromBlueprint({ intent, requirements }: ProjectBlueprint) {
   const selected = new Map<string, { capability: Capability; requiredBy: RequirementId[] }>();
   for (const { id } of requirements) {
-    const items = id === "node-cli" && intent.language === "typescript"
-      ? [...capabilities[id], ...typescript] : capabilities[id];
+    let items = capabilities[id];
+    if (id === "node-cli" && intent.features.includes("worklog-cli")) {
+      items = [
+        { name: "node:buffer", type: "runtime", purpose: "Measure the UTF-8 byte length of each Worklog reply before sending it." },
+        ...items.filter(item => item.name !== "node:util")
+      ];
+    } else if (id === "node-cli" && intent.language === "typescript") {
+      items = [...items, ...typescript];
+    }
     for (const capability of items) {
       const current = selected.get(capability.name);
       if (current) current.requiredBy.push(id);

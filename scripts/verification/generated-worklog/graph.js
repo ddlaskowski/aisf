@@ -9,6 +9,13 @@ function checkImports(source, target) {
   if (target !== entry.target && target !== session.target) {
     return require("../generated-exports/graph").checkImports(source, target);
   }
+  verifyImports(source, target, target === entry.target ? [] : [
+    ["./entry.js", "readFields"], ["../export/records.js", "prepareRecords"],
+    ["../export/csv.js", "createCsvStream"], ["../export/json.js", "createJsonStream"]
+  ]);
+}
+
+function verifyImports(source, target, expected) {
   const ts = require("typescript");
   const file = ts.createSourceFile(target, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const imports = [];
@@ -27,10 +34,7 @@ function checkImports(source, target) {
     ts.forEachChild(node, visit);
   }
   visit(file);
-  if (!same(imports, target === entry.target ? [] : [
-    ["./entry.js", "readFields"], ["../export/records.js", "prepareRecords"],
-    ["../export/csv.js", "createCsvStream"], ["../export/json.js", "createJsonStream"]
-  ])) reject();
+  if (!same(imports, expected)) reject();
 }
 
 // Embedded only in the trusted guest program. These are exact strings, never
@@ -116,4 +120,4 @@ async function loadApplication(payload, allowed) {
   } finally { hooks.deregister(); }
 }
 
-module.exports = { checkImports, loadApplication };
+module.exports = { checkImports, loadApplication, verifyImports };

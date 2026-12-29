@@ -182,7 +182,50 @@ async function sessionCampaign(evidence, identity) {
   return run(evidence, driver);
 }
 
-async function run(evidence, driver) {
+// The CLI policy consumes its own one-shot ticket before any Docker action.
+// Only the two fixed conversations can use this transport. No caller-supplied
+// command, image, bootstrap, source, paths or Docker arguments.
+async function cliCampaign(evidence, ticket) {
+  const modules = require("../generated-worklog-cli/authorization").consume(ticket);
+  const active = await docker(["context", "show"]);
+  if (active.text !== "desktop-linux") throw new Error("wrong-context");
+  evidence.context = active.text;
+  const interactive = ticket.mode === "interactive";
+  return run(evidence, undefined, { modules, interactive });
+}
+
+async function cliSessions(report, signal, { modules, interactive }) {
+  const { createCliArgs, checkCliConfig, cliLimits } = require("./isolation");
+  const { attach } = require("../generated-worklog-cli/transport");
+  const campaign = interactive ? null : require("../generated-worklog-cli/conversation").conversation();
+  for (const stage of interactive ? ["interactive"] : campaign.stages) {
+    if (signal.aborted) throw new Error("interrupted");
+    const name = "aisf-csv-" + randomUUID().replaceAll("-", "");
+    const entry = { stage, name, absent: false };
+    report.cleanup.push(entry);
+    let id;
+    try {
+      const created = await docker(createCliArgs(name, interactive));
+      if (!/^[a-f0-9]{64}$/.test(created.text)) throw new Error("invalid-container-id");
+      id = created.text;
+      const settings = checkCliConfig(await inspect(id), name, id, interactive);
+      if (signal.aborted) throw new Error("interrupted");
+      report.settings = settings;
+      report.execution = "unconfirmed";
+      const child = spawn(process.platform === "win32" ? "docker.exe" : "docker",
+        ["--host=" + endpoint, "start", "--attach", "--interactive", id],
+        { env, windowsHide: true, shell: false, stdio: "pipe" });
+      await attach(child, signal, cliLimits(interactive), modules, entry, report, campaign);
+    } finally {
+      try { Object.assign(entry, await cleanup(name, id)); }
+      catch { throw new Error("cleanup-unconfirmed"); }
+    }
+  }
+  if (signal.aborted) throw new Error("interrupted");
+  return campaign?.result();
+}
+
+async function run(evidence, driver, cli) {
   const controller = new AbortController();
   const interrupt = () => controller.abort();
   const signals = ["SIGINT", "SIGTERM", "SIGHUP", ...(process.platform === "win32" ? ["SIGBREAK"] : [])];
@@ -192,10 +235,11 @@ async function run(evidence, driver) {
     await session(evidence, controller.signal);
     if (!evidence.cleanup[0].absent || !evidence.cleanup[0].forced) throw new Error("probe-cleanup");
     if (controller.signal.aborted) throw new Error("interrupted");
+    if (cli) return await cliSessions(evidence, controller.signal, cli);
     if (driver) return await session(evidence, controller.signal, driver);
   } finally {
     for (const signal of signals) process.off(signal, interrupt);
   }
 }
 
-module.exports = { campaign, worklogCampaign, sessionCampaign };
+module.exports = { campaign, worklogCampaign, sessionCampaign, cliCampaign };

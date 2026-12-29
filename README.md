@@ -4,6 +4,20 @@ AI Software Factory provides project planning, single-file proposals, JavaScript
 
 ## Current development milestone
 
+**v16.10–v16.12 — Generated interactive Worklog CLI**
+
+Try the [isolated Worklog demonstration](docs/generated-worklog-cli.md) from the factory root with the approved local Docker image and the existing development dependencies. Use synthetic data only.
+
+```powershell
+npm.cmd run build
+if ($LASTEXITCODE -ne 0) { throw 'Factory build failed' }
+node scripts/verify-generated-worklog-cli.js --interactive
+```
+
+At `worklog> `, type `help`, then add an entry with `add --date 2026-12-01 --project "Oslo Apartment" --hours 8`. Use `summary` to see the total and `exit` to close the session. One isolated process handles the commands. Everything stays in memory. The session ends after 64 commands, 3 minutes idle or 10 minutes overall. No Worklog project or export file is created.
+
+The generated parser and main loop join the five unchanged modules below. In the 246-check isolated campaign, two fresh sessions returned identical replies to the same 17 commands. For an offline check of the verifier, use `node scripts/verify-generated-worklog-cli.js --self-test --json`. Factory source previews remain read-only with pending human review.
+
 **v16.5–v16.9 — Generated Worklog application core**
 
 The [Worklog session](docs/generated-worklog-application.md) validates work entries, assigns IDs, supports edits and removal, groups whole minutes by date and project, and exports public snapshots. In the isolated test, the generated session calculated 15:30, then 16:30 after an edit and 10:00 after removal and a new entry. All 183 application checks passed. Each instance keeps its own data in memory for at most one process lifetime. A factory preview starts no session and creates no files.
@@ -32,7 +46,7 @@ Choose `node-cli` with `csv-export`, `json-export` or `local-storage`, or `stati
 
 `project-proposal` accepts exactly one planned path. Add `--json` to inspect the originating requirements, related files, expected checks, risks, pending reviews and recovery steps. The path says nothing about whether a file exists. The SHA-256 identifier lets reviewers compare specifications and grants no authority. Safe Patch cannot create files. The proposal command generates no source.
 
-`project-source-preview` accepts planned JavaScript `node-cli` paths. Choose `src/export/records.js` with either export feature, `src/export/csv.js` with `csv-export` or `src/export/json.js` with `json-export`. With the Worklog feature, you can also preview `src/worklog/entry.js` and `src/worklog/session.js`. Add `--json` to read the exact source string, proposal ID, content ID and review ID. The preview never writes, imports, executes or applies a module. After building, `node scripts/verify-generated-exports.js --self-test --json` and `node scripts/verify-generated-worklog.js --self-test --json` check the verifiers without Docker or generated execution.
+`project-source-preview` accepts planned JavaScript `node-cli` paths. Choose `src/export/records.js` with either export feature, `src/export/csv.js` with `csv-export` or `src/export/json.js` with `json-export`. With the Worklog feature, you can also preview `src/worklog/entry.js` and `src/worklog/session.js`. Add `--feature worklog-cli` to the Worklog selection for `src/cli.js` and `src/index.js`. Add `--json` to read the exact source string, proposal ID, content ID and review ID. The preview never writes, imports, executes or applies a module. After building, `node scripts/verify-generated-exports.js --self-test --json` and `node scripts/verify-generated-worklog.js --self-test --json` check the verifiers without Docker or generated execution.
 
 See the [planning guide](docs/project-planning-quickstart.md), [proposal guide](docs/project-proposals-quickstart.md) and [source preview guide](docs/source-generation-quickstart.md) for examples and limitations.
 

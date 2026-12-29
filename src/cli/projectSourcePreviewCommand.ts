@@ -14,10 +14,12 @@ export const projectSourcePreviewHelp = [
   "  src/worklog/entry.js    Validate entry fields and partial edits.",
   "  src/worklog/session.js  Manage entries in memory, summarize time and export public snapshots.",
   "Worklog requires --feature worklog, csv-export and json-export together without local-storage.",
+  "  src/cli.js             Parse commands without a session. Requires worklog-cli and Worklog.",
+  "  src/index.js           Dispatch lines against one session. Requires worklog-cli and Worklog.",
   "No TypeScript or other file is generated.",
   "",
   "Options",
-  "  --feature <id>       Repeat for csv-export, json-export, local-storage or worklog.",
+  "  --feature <id>       Repeat for csv-export, json-export, local-storage, worklog or worklog-cli.",
   "  --language <id>      javascript (the only supported language)",
   "  --testing <level>    standard (default) or extended review expectations",
   "  --json               Print one JSON document, including on invalid input",
@@ -30,6 +32,9 @@ export const projectSourcePreviewHelp = [
   "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/json.js --json",
   "",
   "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog --feature csv-export --feature json-export --file src/worklog/session.js --json",
+  "",
+  "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog-cli --feature worklog --feature csv-export --feature json-export --file src/cli.js --json",
+  "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog-cli --feature worklog --feature csv-export --feature json-export --file src/index.js --json",
   "",
   "The source is never executed, imported, written to disk or applied. No project, patch or dependency installation.",
   "Human review remains pending. Identifiers grant no approval. No input files or output-file options.",
@@ -68,7 +73,10 @@ export function renderProjectSourcePreview(result: PreviewResult): string {
     ...(result.application ? [
       renderCliSection("ESM imports", result.imports?.length ? [...result.imports] : ["None"]),
       renderCliSection("Worklog session", [
-        "Session memory only. Private notes are available for editing without authentication.",
+        ...("protocol" in result.application
+          ? ["One session per main call. Private notes have no CLI command. No storage or authentication.",
+            "One JSON reply per line. Maximum 4096 input code units and 16384 response bytes before LF."]
+          : ["Session memory only. Private notes are available for editing without authentication."]),
         "Public export fields in order  " + result.application.exportColumns
       ])
     ] : []),

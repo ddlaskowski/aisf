@@ -2,6 +2,12 @@
 
 A Worklog session validates entries, owns its collection and calculates working time. The five generated JavaScript modules ran together in a restricted Linux test guest. In the factory, [source preview](source-generation-quickstart.md) displays one module at a time on stdout. It leaves human review at `pending-preview` and `behaviorVerified` at `false`. No file creation, Safe Patch creation, execution, installation, approval or application startup is available through the preview.
 
+## Use the same core from the terminal
+
+The [interactive Worklog guide](generated-worklog-cli.md) covers the separately reviewed seven-module configuration. Add `worklog-cli` alongside `worklog`, `csv-export` and `json-export` to preview its parser and entry point. The five core sources below have identical bytes in both configurations. Each configuration has its own proposals, reviews and explicit test policy.
+
+After building the factory, start `node scripts/verify-generated-worklog-cli.js --interactive` in the factory root with the pinned local image. Type `help` for commands or `exit` to close the synthetic session. The generated main loop owns one instance of `createWorklog()` and never exposes `getForEdit` or `privateNote` as commands.
+
 ## Plan and preview
 
 Choose `node-cli`, JavaScript, and exactly the three features below. Standard testing is the default. Extended testing adds one proposed test file. No features are inferred from the name or added automatically. A missing export, `local-storage`, TypeScript or a static site is incompatible with `worklog`.
@@ -140,4 +146,4 @@ Times are single guest observations in milliseconds. Both initial and final stre
 
 The largest run sampled 15,342,400 heap bytes and 81,993,728 resident bytes. The container peak to that point was 49,274,880 bytes. These measures have different accounting and include the driver. They do not establish worst-case memory or performance guarantees. The Map grows with stored entries. Listing, summarizing and starting each export allocate a snapshot proportional to entry count. Grouping also holds and sorts distinct keys. Multiple live streams can retain several snapshots. Stream backpressure limits byte production only.
 
-The factory supplies no command parser, application entry point, package, persistence, authentication or workspace creation. A later integration would need its own review, an ESM-capable runtime and explicit authorization.
+The five-module core ends at the session API. The separate seven-module policy adds a parser and main loop. Neither configuration supplies a standalone package, persistence, authentication or workspace creation.

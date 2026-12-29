@@ -34141,11 +34141,13 @@ const exportGeneration = require("./scenarios/export-generation");
 const exportsVerifier = require("./scenarios/generated-exports-verification");
 const worklogGeneration = require("./scenarios/worklog-generation");
 const worklogVerifier = require("./scenarios/generated-worklog-verification");
+const worklogCliGeneration = require("./scenarios/worklog-cli-generation");
+const worklogCliVerifier = require("./scenarios/generated-worklog-cli-verification");
 
 const cliScenarioGroups = {
   "project-planning": planning.cli,
   "project-proposals": proposals.cli,
-  "source-generation": [...sourceGeneration.cli, ...exportGeneration.cli, ...worklogGeneration.cli],
+  "source-generation": [...sourceGeneration.cli, ...exportGeneration.cli, ...worklogGeneration.cli, ...worklogCliGeneration.cli],
   artifact: [
     runGovernanceArtifactQueryHelpOutputUnit,
     runGovernanceArtifactExportHelpOutputUnit,
@@ -34237,6 +34239,8 @@ const scenarioSuites = {
   "generated-exports-verification": exportsVerifier,
   "worklog-generation": worklogGeneration.all,
   "generated-worklog-verification": worklogVerifier,
+  "worklog-cli-generation": worklogCliGeneration.all,
+  "generated-worklog-cli-verification": worklogCliVerifier,
   artifacts: [
     runGovernanceArtifactFactoryConsistencyUnit,
     runGovernanceReadonlyContractConsistencyUnit,
@@ -38044,7 +38048,7 @@ async function main() {
     failed += 1;
   }
   for (const check of [verifyGovernanceFixtures, ...diagnostics.all, ...planning.all, ...proposals.all, ...sourceGeneration.all, ...csvVerifier, ...exportGeneration.all, ...exportsVerifier,
-    ...worklogGeneration.all, ...worklogVerifier]) {
+    ...worklogGeneration.all, ...worklogVerifier, ...worklogCliGeneration.all, ...worklogCliVerifier]) {
     if (!check()) failed += 1;
   }
   if (!runCliHelpMainUnit()) {

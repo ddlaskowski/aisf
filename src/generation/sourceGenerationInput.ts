@@ -9,6 +9,8 @@ const recordsPath = "src/export/records.js";
 const jsonPath = "src/export/json.js";
 const entryPath = "src/worklog/entry.js";
 const sessionPath = "src/worklog/session.js";
+const commandPath = "src/cli.js";
+const mainPath = "src/index.js";
 
 // Proposal construction itself never generates source. This separate preview
 // inherits its prohibitions on mutations, execution, persistence and approvals.
@@ -85,12 +87,27 @@ export const worklogModules = freezePreview([
   ...exportModules
 ] as const);
 
+export const worklogCliModules = freezePreview([
+  { target: commandPath, generatorId: "node-cli-worklog-command", generatorVersion: "1.0.0",
+    imports: [], preparedBy: null },
+  { target: mainPath, generatorId: "node-cli-worklog-main", generatorVersion: "1.0.0",
+    imports: ["node:buffer", "./cli.js", "./worklog/session.js"], preparedBy: null },
+  ...worklogModules
+] as const);
+
 export const worklogContract = Object.freeze({
   storage: "session-memory-only", privateNote: "editing-only",
   exportColumns: "date,project,minutes,description", authentication: false
 } as const);
 
-function unsupportedTarget(worklog = false) {
+export const worklogCliContract = Object.freeze({
+  ...worklogContract, protocol: "one-json-reply-per-line", maxCommandCodeUnits: 4096,
+  maxFieldCodeUnits: 1024, maxReplyBytesBeforeLf: 16384, privateCommands: false, session: "one-per-main"
+} as const);
+
+function unsupportedTarget(worklog = false, interactive = false) {
+  if (interactive) return sourceFailure("UNSUPPORTED_SOURCE_GENERATION", "unsupported-generator-target", "file",
+    "Select src/cli.js, src/index.js or one of the five planned Worklog core modules.");
   return sourceFailure("UNSUPPORTED_SOURCE_GENERATION", "unsupported-generator-target", "file",
     worklog ? "Select entry.js or session.js under src/worklog, or records.js, csv.js or json.js under src/export."
       : "Select a planned JavaScript node-cli export module under src/export (records.js, csv.js or json.js).");
@@ -105,11 +122,13 @@ function moduleInput(proposal: ProjectChangeProposal) {
       "Export module previews support JavaScript only. The original proposal remains available.");
   }
   const worklog = features.includes("worklog");
-  const spec = (worklog ? worklogModules : exportModules).find(item => item.target === target.plannedPath);
-  if (!spec) return unsupportedTarget(worklog);
+  const interactive = features.includes("worklog-cli");
+  const modules = interactive ? worklogCliModules : worklog ? worklogModules : exportModules;
+  const spec = modules.find(item => item.target === target.plannedPath);
+  if (!spec) return unsupportedTarget(worklog, interactive);
   const { generatorId, generatorVersion, imports } = spec;
   const linked = (file: string, relation: "depends-on" | "used-by") =>
-    relatedFiles.some(row => row.plannedPath === file && row.relationship === relation && row.fileRole === "source");
+    relatedFiles.some(row => row.plannedPath === file && row.relationship === relation && row.fileRole === (file === mainPath ? "entrypoint" : "source"));
   const dependency = (name: string, id: string) =>
     dependencies.some(row => row.packageName === name && row.requiredBy.some(origin => origin === id));
 
@@ -117,6 +136,14 @@ function moduleInput(proposal: ProjectChangeProposal) {
   const formats = features.filter(id => id === "csv-export" || id === "json-export");
   let origins: string[], linksMatch: boolean;
   switch (spec.target) {
+    case commandPath:
+      origins = ["worklog-cli"];
+      linksMatch = linked(mainPath, "used-by") && !relatedFiles.some(row => row.relationship === "depends-on");
+      break;
+    case mainPath:
+      origins = ["node-cli", "worklog", "worklog-cli"];
+      linksMatch = linked(commandPath, "depends-on") && linked(sessionPath, "depends-on") && dependency("node:buffer", "node-cli");
+      break;
     case entryPath:
       origins = ["worklog"];
       linksMatch = linked(sessionPath, "used-by");
@@ -139,7 +166,9 @@ function moduleInput(proposal: ProjectChangeProposal) {
     return sourceFailure("INVALID_SOURCE_PROPOSAL", "missing-requirement", "requirements",
       "Each module needs its originating requirements.");
   }
-  if (target.fileRole !== "source" || target.fileType !== "javascript" || target.mutationPolicy !== "no-write"
+  if (target.fileRole !== (spec.target === mainPath ? "entrypoint" : "source")
+      || target.fileType !== "javascript" || target.mutationPolicy !== "no-write"
+      || (origins.includes("worklog-cli") && !dependency("JSON", "worklog-cli"))
       || target.requirementId !== origins[0] || !linksMatch
       || proposal.reviewStatus !== "review-ready" || !review.humanReviewRequired || review.approvalStatus !== "pending-preview"
       || compatibility.proposedOperation !== "create-file" || compatibility.creationPolicy !== "forbidden"
@@ -157,7 +186,7 @@ function moduleInput(proposal: ProjectChangeProposal) {
     proposalId: proposal.proposalId, proposalApprovalStatus: review.approvalStatus,
     project: { ...project, template, language }, target: target.plannedPath, fileRole: target.fileRole,
     responsibility: target.purpose,
-    ...(worklog ? { application: worklogContract, imports } : {}),
+    ...(worklog ? { application: interactive ? worklogCliContract : worklogContract, imports } : {}),
     compatibility, requirements, relatedFiles, dependencies, validationExpectations, risks, restrictions: sourceRestrictions
   } as const);
   return { ok: true, input } as const;

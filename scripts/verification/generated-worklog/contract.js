@@ -80,4 +80,4 @@ function identity(domain, value) {
   return digest("aisf/" + domain + "/v1\n" + canonical(value, domain === "worklog-test-plan"));
 }
 
-module.exports = { pin, digest, identity };
+module.exports = { pin, digest, identity, canonical };

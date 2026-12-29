@@ -59,6 +59,21 @@ node dist/cli.js governance project-source-preview --name worklog --template nod
 
 The [Worklog application guide](generated-worklog-application.md) lists the exact interfaces, identities, isolated test commands and observed results. Separate instances share no state. No application session survives process exit. Preview commands only display source and review information.
 
+## Preview the Worklog command parser and entry point
+
+Add the explicit `worklog-cli` feature to the three Worklog features above. This reuses the planned files and leaves the five-module contract intact. The four-feature plan has a stateless parser, an entry point that owns a session, and a recoverable error response for each invalid command. The earlier plan explicitly excludes delivery of those modules.
+
+```powershell
+node dist/cli.js governance project-plan --name worklog --template node-cli --feature worklog-cli --feature worklog --feature csv-export --feature json-export --json
+node dist/cli.js governance project-proposal --name worklog --template node-cli --feature worklog-cli --feature worklog --feature csv-export --feature json-export --file src/index.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog-cli --feature worklog --feature csv-export --feature json-export --file src/cli.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog-cli --feature worklog --feature csv-export --feature json-export --file src/index.js --json
+```
+
+Remove `--json` for text output. The seven previews include `parseCommand(line)` in `src/cli.js` and `main(lines, send)` in `src/index.js`. The latter consumes an asynchronous iterable and sends one JSON line per command. Both testing levels permit preview. Changing the project name or testing level changes contextual identities.
+
+Only the standard configuration named `worklog` is pinned for the [isolated terminal](generated-worklog-cli.md). Run `node scripts/verify-generated-worklog-cli.js --interactive` separately from the factory root for a bounded, synthetic session. The standalone package, storage and project creation remain future work.
+
 ## What each step means
 
 | Step | Result |
@@ -124,7 +139,7 @@ node dist/cli.js governance project-source-preview --name worklog --template nod
 $LASTEXITCODE
 ```
 
-These commands return 2 with `unknown-planned-file`, `unsupported-generator-target` and `unsupported-implementation-language` respectively. JSON mode emits a single document. On rejection inspect `error.issues`. There is no source or fallback. Application entry points, website assets, tests and manifests remain unsupported. Write, execution, installation, approval and output-file flags are rejected.
+These commands return 2 with `unknown-planned-file`, `unsupported-generator-target` and `unsupported-implementation-language` respectively. JSON mode emits a single document. On rejection inspect `error.issues`. There is no source or fallback. Only the four-feature Worklog CLI configuration supports its application entry point. Website assets, tests and manifests remain unsupported. Write, execution, installation, approval and output-file flags are rejected.
 
 | Exit | Meaning |
 | --- | --- |
@@ -141,4 +156,4 @@ node scripts/run-scenarios.js --suite generated-exports-verification
 node scripts/run-scenarios.js --suite cli --cli-scope source-generation
 ```
 
-The test harness checks each reviewed source digest and independently inspects module structure. It feeds the source to `node --input-type=module --check -` through stdin for syntax only. Guarded API and CLI tests check side effects separately. The [verification guide](generated-csv-behavioral-verification.md) lists the exact source and review identities, historical failures and isolated results for CSV bytes, stream errors, cancellation and backpressure. Program VI verified the exact CSV-only and combined Worklog configurations under separate authorizations. Program VII verified the five-module session separately in the standard Worklog configuration. Other configurations sharing the bytes have their own reviews. Further behavioral execution needs explicit authorization. Run the full legacy regression only in a disposable copy.
+The test harness checks each reviewed source digest and independently inspects module structure. It feeds the source to `node --input-type=module --check -` through stdin for syntax only. Guarded API and CLI tests check side effects separately. The [verification guide](generated-csv-behavioral-verification.md) lists the exact source and review identities, historical failures and isolated results for CSV bytes, stream errors, cancellation and backpressure. Program VI verified the exact CSV-only and combined Worklog configurations under separate authorizations. Program VII verified the five-module session separately in the standard Worklog configuration. Program VIII verified the seven-module terminal under a fourth policy. Other configurations sharing the bytes have their own reviews. Further behavioral execution needs explicit authorization. Run the full legacy regression only in a disposable copy.

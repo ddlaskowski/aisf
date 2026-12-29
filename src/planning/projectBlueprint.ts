@@ -63,6 +63,15 @@ const requirements: Record<RequirementId, Omit<Requirement, "id">> = {
     recovery: "Reject inconsistent changes and review the previous entry and session contracts together. Closed sessions cannot be restored.",
     limitation: "Each session owns its data until discarded or the process exits. No storage, authentication, generated command parser or application entry point is supplied."
   },
+  "worklog-cli": {
+    functional: "Parse Worklog commands with quoted Unicode text, entry IDs and whole-minute or exact decimal-hour durations.",
+    technical: "Parse one line of at most 4096 UTF-16 code units. Use JSON string escapes. Accept at most two decimal places and reject fractional minutes. Leave entry validation to the session.",
+    acceptance: "Check commands, quoting, ID syntax, duplicate fields, duration conversion and rejection of private options without executing input.",
+    risk: "Ambiguous quoting or arithmetic could change a command or silently round a duration.",
+    severity: "high",
+    mitigation: "Review exact minute conversion and compare malformed, duplicate and unsupported arguments with expected rejections.",
+    recovery: "Withdraw the parser and review the command grammar together with its caller before reuse."
+  },
   "local-storage": {
     functional: "Retain records locally between invocations of the proposed CLI.",
     technical: "Separate the storage adapter from commands. Specify a versioned data format and atomic replacement.",
@@ -124,6 +133,21 @@ function section(sectionType: ProjectGenerationBlueprintSectionType, title: stri
 export function createProjectBlueprintFromIntent(intent: ProjectIntent) {
   const { name, template, language, testing, features } = intent;
   const selected: Requirement[] = [template, ...features].map(id => ({ id, ...requirements[id] }));
+  // A line protocol reports errors in-band and continues. Keep the earlier
+  // one-shot argument and exit-code contract for every other CLI plan.
+  if (features.includes("worklog-cli")) {
+    Object.assign(selected[0], {
+      functional: "Dispatch each Worklog command against one in-memory session and send one JSON reply per line.",
+      technical: "Keep parsing separate from session ownership. Await each reply before the next command. Stop on exit or EOF.",
+      acceptance: "Invalid commands preserve state and the loop continues. Check public exports, bounded replies and clean termination.",
+      risk: "Misframed replies or an unexpected restart could lose session state or expose command text.",
+      severity: "medium",
+      mitigation: "Check reply order, output limits, generic errors and cleanup in one isolated process.",
+      recovery: "End the session and review the last approved command and response contracts. In-memory data cannot be recovered."
+    });
+    const session = selected.find(row => row.id === "worklog");
+    if (session) session.limitation = "One in-memory session per main call. No persistent storage, authentication, private-note commands or standalone package.";
+  }
   const cli = template === "node-cli";
   const architecture = cli ? `Node.js command-line application in ${language === "typescript" ? "TypeScript" : "JavaScript"}.`
     : "Static website with semantic HTML and responsive CSS.";

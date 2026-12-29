@@ -1,6 +1,6 @@
 export const projectTemplates = {
   "node-cli": {
-    features: ["csv-export", "json-export", "local-storage", "worklog"],
+    features: ["csv-export", "json-export", "local-storage", "worklog", "worklog-cli"],
     languages: ["javascript", "typescript"],
     projectType: "cli"
   },
@@ -128,7 +128,10 @@ export function normalizeProjectIntent(input: unknown): ProjectIntentValidationR
   if (languages && !language) {
     issues.push(intentError("unsupported-language", "language", `Choose ${languages.join(" or ")} for ${template}.`));
   }
-  if (template === "node-cli" && features.has("worklog")) {
+  if (template === "node-cli" && features.has("worklog-cli") && !features.has("worklog")) {
+    issues.push(intentError("incompatible-feature", "features", "Worklog CLI requires explicit selection of 'worklog'."));
+  }
+  if (template === "node-cli" && (features.has("worklog") || features.has("worklog-cli"))) {
     if (language === "typescript") {
       issues.push(intentError("incompatible-feature", "language", "Worklog requires JavaScript."));
     }

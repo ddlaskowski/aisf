@@ -14,7 +14,8 @@ function canonicalJson(value: unknown): string {
 }
 
 type ReviewDomain = "aisf/project-change-proposal/v1" | "aisf/generated-source-review/v1"
-  | "aisf/export-module-set-review/v1" | "aisf/worklog-application-set-review/v1";
+  | "aisf/export-module-set-review/v1" | "aisf/worklog-application-set-review/v1"
+  | "aisf/worklog-cli-application-set-review/v1";
 
 export function reviewIdentity(domain: ReviewDomain, content: object): string {
   return "sha256:" + createHash("sha256").update(domain + "\n").update(canonicalJson(content), "utf8").digest("hex");

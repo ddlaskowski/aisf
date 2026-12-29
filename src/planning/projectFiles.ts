@@ -97,9 +97,9 @@ export function createFilePlanFromBlueprint(blueprint: ProjectBlueprint) {
         ...file(session, "source", "javascript",
           "Own session entries and IDs, group working time and stream fixed public fields as CSV and JSON.",
           "worklog", [entry, shared, ...modules]),
-        relatedFeatures: [...features]
+        relatedFeatures: features.filter(feature => feature !== "worklog-cli")
       });
-      // The proposed CLI would consume the session's public interface.
+      // The interactive main loop owns the session. Earlier plans link it to cli.js.
       modules.splice(0, modules.length, session);
     }
     if (features.includes("local-storage")) {
@@ -108,12 +108,21 @@ export function createFilePlanFromBlueprint(blueprint: ProjectBlueprint) {
         file(`test/local-storage.test.${ext}`, "test", "test", "Cover missing and damaged synthetic data.", "local-storage", [storage]));
       modules.push(storage);
     }
-    entries.push(
-      file("package.json", "metadata", "json", `Describe ${name} as a CLI and review its entrypoint mapping.`, template, [main]),
-      file(main, "entrypoint", sourceType, `Handle ${name} arguments, output channels and exit codes.`, template, [commands]),
-      file(commands, "source", sourceType, "Validate command options and select the requested behavior.", template, modules),
-      file(`test/cli.test.${ext}`, "test", "test", "Cover help and invalid arguments.", template, [main])
-    );
+    entries.push(file("package.json", "metadata", "json", `Describe ${name} as a CLI and review its entrypoint mapping.`, template, [main]));
+    if (features.includes("worklog-cli")) {
+      entries.push({
+        ...file(main, "entrypoint", sourceType, "Own one Worklog session, dispatch parsed commands and await a bounded JSON reply for each line.", template, [commands, ...modules]),
+        relatedFeatures: ["worklog", "worklog-cli"]
+      },
+      file(commands, "source", sourceType, "Parse Worklog command lines and convert exact decimal hours to whole minutes without application state.", "worklog-cli"),
+      file("test/cli.test.js", "test", "test", "Check line parsing, response framing and multi-command session behavior.", "worklog-cli", [commands, main]));
+    } else {
+      entries.push(
+        file(main, "entrypoint", sourceType, `Handle ${name} arguments, output channels and exit codes.`, template, [commands]),
+        file(commands, "source", sourceType, "Validate command options and select the requested behavior.", template, modules),
+        file(`test/cli.test.${ext}`, "test", "test", "Cover help and invalid arguments.", template, [main])
+      );
+    }
     if (language === "typescript") entries.push(file("tsconfig.json", "config", "json", "Review strict typing and compiler output boundaries."));
     if (testing === "extended") entries.push(file(`test/edge-cases.test.${ext}`, "test", "test",
       "Check argument combinations, large inputs and interrupted output.", template, [main]));

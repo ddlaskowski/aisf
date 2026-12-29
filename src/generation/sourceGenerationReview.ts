@@ -3,6 +3,8 @@ import { reviewIdentity } from "../planning/reviewIdentity.js";
 import { generateNodeCliCsvExporter } from "./generators/nodeCliCsvExporter.js";
 import { generateNodeCliExportRecords } from "./generators/nodeCliExportRecords.js";
 import { generateNodeCliJsonExporter } from "./generators/nodeCliJsonExporter.js";
+import { generateNodeCliWorklogCommand } from "./generators/nodeCliWorklogCommand.js";
+import { generateNodeCliWorklogMain } from "./generators/nodeCliWorklogMain.js";
 import { generateNodeCliWorklogEntry } from "./generators/nodeCliWorklogEntry.js";
 import { generateNodeCliWorklogSession } from "./generators/nodeCliWorklogSession.js";
 import { freezePreview, invalidGenerationInput, isPreviewData, type SourceGenerationInput } from "./sourceGenerationInput.js";
@@ -105,7 +107,43 @@ const sessionReview = freezePreview({
   ]
 } as const);
 
+const commandReview = freezePreview({
+  status: "pending-preview", humanReviewRequired: true, behaviorVerified: false,
+  assumptions: [
+    "parseCommand(line) reads one complete string of at most 4096 UTF-16 code units and returns a command without accessing a session.",
+    "Use JSON double quotes for spaces and escapes. Text fields allow 1024 UTF-16 code units.",
+    "Decimal hours have at most two places and must convert to whole minutes without rounding."
+  ],
+  limitations: [
+    "Syntax validation leaves required fields, calendar dates and the 1 to 1440 minute range to the Worklog session.",
+    "Only the fixed Worklog grammar is available. Private notes, shell operations and file options are unavailable."
+  ],
+  rejectionCriteria: [
+    "Reject evaluation of input, implicit rounding, duplicate options or access to private fields.",
+    "Reject any request to treat this pending preview as permission to execute."
+  ]
+} as const);
+
+const mainReview = freezePreview({
+  status: "pending-preview", humanReviewRequired: true, behaviorVerified: false,
+  assumptions: [
+    "main(lines, send) creates one Worklog session per call. The caller supplies complete lines and an asynchronous reply writer.",
+    "Dispatch commands in order and await one JSON reply plus LF per line. Stop on exit or EOF.",
+    "Replies are limited to 16384 UTF-8 bytes before LF. Export text is collected in memory within a separate code-unit limit."
+  ],
+  limitations: [
+    "Data ends with the session. No authentication, persistence or standalone process launcher is supplied.",
+    "An oversized result returns output-limit. CSV preserves formula-like text. The caller must bound input, output and lifetime."
+  ],
+  rejectionCriteria: [
+    "Reject state resets between commands, partial invalid edits, private data disclosure or diagnostics containing raw commands.",
+    "Reject any request to turn this pending preview into execution or file creation."
+  ]
+} as const);
+
 const reviews = {
+  "node-cli-worklog-command": commandReview,
+  "node-cli-worklog-main": mainReview,
   "node-cli-export-records": recordsReview,
   "node-cli-json-exporter": jsonReview,
   "node-cli-csv-exporter": csvReview,
@@ -118,6 +156,8 @@ export type GeneratedSourceReview = (typeof reviews)[keyof typeof reviews];
 function generate(input: SourceGenerationInput) {
   if (!isPreviewData(input)) return invalidGenerationInput();
   switch (input?.generatorId) {
+    case "node-cli-worklog-command": return generateNodeCliWorklogCommand(input);
+    case "node-cli-worklog-main": return generateNodeCliWorklogMain(input);
     case "node-cli-worklog-entry": return generateNodeCliWorklogEntry(input);
     case "node-cli-worklog-session": return generateNodeCliWorklogSession(input);
     case "node-cli-export-records": return generateNodeCliExportRecords(input);

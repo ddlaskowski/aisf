@@ -48,7 +48,7 @@ const units = [
     let accepted = 0, rejected = 0;
     for (const [template, { features, languages }] of Object.entries(historicalTemplates)) {
       assert.deepEqual(projectTemplates[template].languages, languages);
-      assert.deepEqual(projectTemplates[template].features, template === "node-cli" ? [...features, "worklog"] : features);
+      assert.deepEqual(projectTemplates[template].features, template === "node-cli" ? [...features, "worklog", "worklog-cli"] : features);
       for (let mask = 0; mask < 2 ** features.length; mask++) {
         const requested = features.filter((_, i) => mask & (1 << i));
         const selected = [...requested, "worklog"];
