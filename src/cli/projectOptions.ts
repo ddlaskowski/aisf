@@ -15,6 +15,7 @@ export const projectOptionHelp = (includeFile = false) => [
   "",
   ...Object.entries(projectTemplates).map(([name, template]) =>
     `${name} (${template.languages.join(", ")})  ${template.features.join(", ")}`),
+  "worklog requires JavaScript node-cli, csv-export and json-export. Do not select local-storage.",
   ""
 ];
 

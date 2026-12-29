@@ -4,7 +4,11 @@
 
 This evidence covers one set of bytes in one Linux environment. The [production preview](source-generation-quickstart.md) still prints source for human review only. Review remains `pending-preview`, `behaviorVerified` stays false and the application cannot execute or write the module. Neither a test pin nor a result grants approval.
 
-## What can run
+## Program VI compatibility
+
+Two authorized reruns of the exact CSV-only campaign each passed all 123 checks and exited 0. The source, generator version, proposal ID and review ID below remain unchanged. The [combined Worklog test](generated-export-modules.md) used identical CSV source bytes with a different proposal and review, feeding the existing API rows from `prepareRecords`. Its separate command and one-use authorization cannot be substituted here. Both commands reuse the same restricted container transport.
+
+## What this CSV-only verifier can run
 
 The only target is `worklog`, JavaScript `node-cli` with just `csv-export`, standard testing, `src/export/csv.js`. Generator `node-cli-csv-exporter` 1.0.1 emits schema 1, 3,085 UTF-8 bytes and 81 lines. The public interface is `createCsvStream(columns, records)`.
 
@@ -31,7 +35,7 @@ node scripts/verify-generated-csv.js --self-test --json
 node scripts/run-scenarios.js --suite generated-csv-verification
 ```
 
-No arguments show help. Both self-test commands check the same 13 scenarios, including rejection before launch, without executing generated source. The default regression includes only these verifier checks.
+No arguments show help. Both self-test commands check the same 13 scenarios, including rejection before launch, without executing generated source. The default regression includes these CSV verifier checks and the separate combined verifier self-tests. It never runs generated code.
 
 The two isolated modes require a trusted local Linux amd64 engine. The verified setup used Docker Desktop 29.9.3 with its existing `desktop-linux` named pipe, cgroup v1 and Node v24.24.0 in the guest. The verifier also recognizes the standard local Unix socket and cgroup v2 layout. Those alternatives were not exercised in this campaign. Docker endpoint or configuration overrides block the check.
 

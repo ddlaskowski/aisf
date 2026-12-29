@@ -53,6 +53,16 @@ const requirements: Record<RequirementId, Omit<Requirement, "id">> = {
     mitigation: "Review the field allowlist and test interrupted output and round trips.",
     recovery: "Revert the export schema to the last reviewed shape and preserve prior exports."
   },
+  worklog: {
+    functional: "Validate, add, edit, list and remove work entries in one in-memory session. Total minutes by date and project and export public snapshots as CSV and JSON.",
+    technical: "Use Gregorian YYYY-MM-DD dates in years 0001–9999, trimmed nonempty project names and 1–1440 integer minutes per entry. Allocate IDs from 1 after successful validation and never reuse them. Keep privateNote for editing only.",
+    acceptance: "Check leap days, rejected edits without state changes, stable IDs and insertion order, sorted groups and totals above 24 hours. Export only date, project, minutes and description.",
+    risk: "Private notes or internal IDs could reach exports, and invalid edits could corrupt totals.",
+    severity: "high",
+    mitigation: "Review the public columns and editing interface. Compare totals, grouping and snapshots with independent synthetic records.",
+    recovery: "Reject inconsistent changes and review the previous entry and session contracts together. Closed sessions cannot be restored.",
+    limitation: "Each session owns its data until discarded or the process exits. No storage, authentication, generated command parser or application entry point is supplied."
+  },
   "local-storage": {
     functional: "Retain records locally between invocations of the proposed CLI.",
     technical: "Separate the storage adapter from commands. Specify a versioned data format and atomic replacement.",

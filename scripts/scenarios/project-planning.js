@@ -51,7 +51,7 @@ function cliPlan(input) {
 const units = [
   ...intentChecks,
   check("planning-feature-matrix", () => {
-    const { projectTemplates } = require("../../dist/planning/projectIntent.js");
+    const { historicalTemplates: projectTemplates } = require("./historical-projects");
     for (const base of [node, site]) {
       const { features: options, languages } = projectTemplates[base.template];
       for (let mask = 0; mask < 2 ** options.length; mask++) {

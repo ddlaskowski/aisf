@@ -33,7 +33,7 @@ const rendering = check("source-generation-rendering-and-errors", () => {
   }
   for (const flag of ["--apply", "--execute", "--run", "--install", "--approve", "--write", "--output-file",
     "--eval", "--input-file", "--patch", "--yes", "--delete", "--export", "--source",
-    "--run-pinned-csv", "--probe-isolation", "--digest", "--review-id", "--generator-version"]) {
+    "--run-pinned-csv", "--run-pinned-worklog", "--module", "--image", "--probe-isolation", "--digest", "--review-id", "--generator-version"]) {
     for (const value of [flag, flag + "=ignored"]) {
       const result = runProjectSourcePreviewCommand([...csv.slice(1), value, "--json"]);
       assert.equal(result.exitCode, 2);
@@ -49,7 +49,7 @@ const rendering = check("source-generation-rendering-and-errors", () => {
 const cli = [
   check("project-source-preview-help", () => {
     const help = previewCli([command, "--help"]).trimEnd();
-    for (const phrase of ["src/export/csv.js", "csv-export", "node-cli", "JavaScript", "stdout only", "never executed",
+    for (const phrase of ["src/export/csv.js", "src/export/records.js", "src/export/json.js", "csv-export", "json-export", "node-cli", "JavaScript", "stdout only", "never executed",
       "pending", "--json", "--language", "--testing", "--file"]) assert.ok(help.includes(phrase), phrase);
     assert.equal(json([command, "-h"]).help, help);
   }),
@@ -101,8 +101,10 @@ const cli = [
   check("project-source-preview-unsupported-targets", () => {
     for (const [args, code] of [
       [[...base, "--feature", "csv-export", "--language", "typescript", "--file", "src/export/csv.ts"], "unsupported-implementation-language"],
-      [[...base, "--feature", "json-export", "--file", "src/export/json.js"], "unsupported-generator-target"],
-      [[...base, "--feature", "csv-export", "--file", "src/export/records.js"], "unsupported-generator-target"],
+      [[...base, "--feature", "json-export", "--language", "typescript", "--file", "src/export/json.ts"], "unsupported-implementation-language"],
+      [[...base, "--feature", "csv-export", "--language", "typescript", "--file", "src/export/records.ts"], "unsupported-implementation-language"],
+      [[...base, "--feature", "json-export", "--file", "src/cli.js"], "unsupported-generator-target"],
+      [[...base, "--feature", "csv-export", "--file", "test/csv-export.test.js"], "unsupported-generator-target"],
       [[command, "--name", "portfolio", "--template", "static-site", "--feature", "gallery", "--file", "gallery.html"], "unsupported-generator-target"]
     ]) {
       assert.equal(json(["project-proposal", ...args.slice(1)]).ok, true);

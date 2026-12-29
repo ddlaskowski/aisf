@@ -25,7 +25,16 @@ if (require.main === module) {
   const invalid = structuredClone(derived.input);
   invalid.restrictions.fileWriteAllowed = true;
   assert.equal(createGeneratedSourcePreview(invalid).ok, false);
-  for (const target of ["src/export/json.js", "src/export/records.js", "../package.json", "C:\\Temp\\any.js"]) {
+  for (const target of ["src/export/json.js", "src/export/records.js"]) {
+    const origin = createProjectChangeProposal(plan, target);
+    const value = createGeneratedSourcePreview(createSourceGenerationInput(origin).input);
+    assert.equal(value.ok, true);
+    assert.equal(value.target, target);
+    assert.equal(value.review.behaviorVerified, false);
+    assert.equal(value.restrictions.generatedSourceExecutionAllowed, false);
+    assert.doesNotMatch(JSON.stringify(value), /sentinel-must-never-be-read/);
+  }
+  for (const target of ["src/cli.js", "src/index.js", "../package.json", "C:\\Temp\\any.js"]) {
     assert.equal(createSourceGenerationInput(createProjectChangeProposal(plan, target)).ok, false);
   }
   for (const file of Object.keys(require.cache)) {
@@ -39,6 +48,8 @@ const cliSafety = check("project-source-preview-isolated-safety", () => isolated
   const before = snapshot(cwd);
   for (const [args, status] of [
     [valid, 0],
+    [[...base, "--file", "src/export/records.js"], 0],
+    [[...base, "--feature", "json-export", "--file", "src/export/json.js"], 0],
     [[...base, "--file", "../package.json"], 2],
     [[...base, "--file", "package.json"], 2],
     [[...valid, "--input-file", "package.json"], 2],

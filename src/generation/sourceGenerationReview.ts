@@ -1,13 +1,17 @@
 import { createHash } from "node:crypto";
 import { reviewIdentity } from "../planning/reviewIdentity.js";
 import { generateNodeCliCsvExporter } from "./generators/nodeCliCsvExporter.js";
-import { freezePreview, type SourceGenerationInput } from "./sourceGenerationInput.js";
+import { generateNodeCliExportRecords } from "./generators/nodeCliExportRecords.js";
+import { generateNodeCliJsonExporter } from "./generators/nodeCliJsonExporter.js";
+import { generateNodeCliWorklogEntry } from "./generators/nodeCliWorklogEntry.js";
+import { generateNodeCliWorklogSession } from "./generators/nodeCliWorklogSession.js";
+import { freezePreview, invalidGenerationInput, isPreviewData, type SourceGenerationInput } from "./sourceGenerationInput.js";
 
 export function generatedSourceContentId(source: string): string {
   return "sha256:" + createHash("sha256").update(source, "utf8").digest("hex");
 }
 
-const review = freezePreview({
+const csvReview = freezePreview({
   status: "pending-preview", humanReviewRequired: true, behaviorVerified: false,
   assumptions: [
     "Node.js 18 or newer with .js interpreted as an ES module.",
@@ -28,12 +32,106 @@ const review = freezePreview({
   ]
 } as const);
 
-export type GeneratedSourceReview = typeof review;
+const recordsReview = freezePreview({
+  status: "pending-preview", humanReviewRequired: true, behaviorVerified: false,
+  assumptions: [
+    "Node.js 18 or newer with .js interpreted as an ES module.",
+    "prepareRecords(columns, records) returns frozen ordered columns and a lazy async iterable of null-prototype rows.",
+    "Only selected own data properties are projected. Missing, null and undefined fields become null. Finite numbers, bigints, booleans and valid Unicode strings are accepted.",
+    "The async protocol takes precedence. Synchronous records are read directly and Promise objects are invalid records."
+  ],
+  limitations: [
+    "An arbitrary producer can resolve its own values. Proxy traps can run during reflection.",
+    "The caller must choose public fields. An iterator error can occur after earlier rows were delivered.",
+    "This preview does not load the module or verify a target project."
+  ],
+  rejectionCriteria: [
+    "Reject an unsafe column selection, unsupported values or a different missing-value policy.",
+    "Reject any request to treat an identifier or this pending review as approval."
+  ]
+} as const);
+
+const jsonReview = freezePreview({
+  status: "pending-preview", humanReviewRequired: true, behaviorVerified: false,
+  assumptions: [
+    "Node.js 18 or newer with .js interpreted as an ES module.",
+    "createJsonStream(columns, records) returns a Node Readable of UTF-8 bytes containing one JSON array and a final LF.",
+    "The named prepareRecords import from ./records.js provides ordered columns and projected rows. The caller chooses public fields.",
+    "Missing, null and undefined fields become null. Numbers must be finite. Negative zero serializes as zero."
+  ],
+  limitations: [
+    "Bigints cause a stream TypeError. Nested values, selected accessors and malformed Unicode are unsupported.",
+    "Discard partial output after any error. The stream provides no atomic completion guarantee.",
+    "This preview does not load dependencies or verify a target project."
+  ],
+  rejectionCriteria: [
+    "Reject incompatible records, unsafe field choices or an incompatible records module.",
+    "Reject any request to treat an identifier or this pending review as approval."
+  ]
+} as const);
+
+const entryReview = freezePreview({
+  status: "pending-preview", humanReviewRequired: true, behaviorVerified: false,
+  assumptions: [
+    "Node.js 18 or newer with .js interpreted as an ES module.",
+    "readFields(input, partial = false) accepts own data fields on plain or null-prototype objects. Partial edits must supply at least one field.",
+    "Validate Gregorian dates without time zones, trim project edges and accept 1–1440 whole minutes per entry."
+  ],
+  limitations: [
+    "Private notes are valid editing data. The returned fields are internal and must not be exposed as public records.",
+    "Reflection can invoke Proxy traps. The validation contract assumes ordinary data objects."
+  ],
+  rejectionCriteria: [
+    "Reject unknown fields, caller-assigned IDs, accessors or malformed Unicode.",
+    "Reject any request to treat an identifier or this pending review as approval."
+  ]
+} as const);
+
+const sessionReview = freezePreview({
+  status: "pending-preview", humanReviewRequired: true, behaviorVerified: false,
+  assumptions: [
+    "Node.js 18 or newer with .js interpreted as an ES module.",
+    "createWorklog() owns a new Map and ID counter. Its frozen interface provides add, update, remove, getForEdit, list, summary, exportCsv and exportJson.",
+    "Summaries use integer minutes, unbounded hours and code-unit ordering. Each export captures date, project, minutes and description in insertion order."
+  ],
+  limitations: [
+    "Sessions and snapshots use memory proportional to entry count. There is no storage across processes.",
+    "getForEdit exposes a frozen record including privateNote to any caller. There is no access control.",
+    "CSV preserves formula-like text. Handle stream failures and discard partial output."
+  ],
+  rejectionCriteria: [
+    "Reject ID reuse, state changes after rejection, inconsistent totals or disclosure of private notes in public output.",
+    "Reject any request to treat an identifier or this pending review as approval."
+  ]
+} as const);
+
+const reviews = {
+  "node-cli-export-records": recordsReview,
+  "node-cli-json-exporter": jsonReview,
+  "node-cli-csv-exporter": csvReview,
+  "node-cli-worklog-entry": entryReview,
+  "node-cli-worklog-session": sessionReview
+} as const;
+
+export type GeneratedSourceReview = (typeof reviews)[keyof typeof reviews];
+
+function generate(input: SourceGenerationInput) {
+  if (!isPreviewData(input)) return invalidGenerationInput();
+  switch (input?.generatorId) {
+    case "node-cli-worklog-entry": return generateNodeCliWorklogEntry(input);
+    case "node-cli-worklog-session": return generateNodeCliWorklogSession(input);
+    case "node-cli-export-records": return generateNodeCliExportRecords(input);
+    case "node-cli-json-exporter": return generateNodeCliJsonExporter(input);
+    case "node-cli-csv-exporter": return generateNodeCliCsvExporter(input);
+    default: return invalidGenerationInput();
+  }
+}
 
 export function createGeneratedSourcePreview(input: SourceGenerationInput) {
-  const result = generateNodeCliCsvExporter(input);
+  const result = generate(input);
   if (!result.ok) return result;
   const { source } = result;
+  const review = reviews[result.input.generatorId];
 
   // Bind the entire verified projection and pending review. Rendering, line
   // and byte counts are derived. Exact source bytes are bound by contentId.

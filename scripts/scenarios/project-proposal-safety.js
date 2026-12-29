@@ -9,7 +9,7 @@ const directSafety = check("proposal-in-process-no-effects", () => isolated(cwd 
 if (require.main === module) {
   const { createProjectPlan } = require("../../dist/planning/projectPlan.js");
   const { createProjectChangeProposal } = require("../../dist/planning/projectChangeProposal.js");
-  const { projectTemplates } = require("../../dist/planning/projectIntent.js");
+  const { historicalTemplates: projectTemplates } = require("./historical-projects");
   denyEffects();
   for (const [template, { features, languages }] of Object.entries(projectTemplates)) {
     for (const language of languages) {

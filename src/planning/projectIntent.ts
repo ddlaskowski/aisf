@@ -1,6 +1,6 @@
 export const projectTemplates = {
   "node-cli": {
-    features: ["csv-export", "json-export", "local-storage"],
+    features: ["csv-export", "json-export", "local-storage", "worklog"],
     languages: ["javascript", "typescript"],
     projectType: "cli"
   },
@@ -127,6 +127,19 @@ export function normalizeProjectIntent(input: unknown): ProjectIntentValidationR
   const language = values.language === undefined ? languages?.[0] : languages?.find(item => item === identifier(values.language));
   if (languages && !language) {
     issues.push(intentError("unsupported-language", "language", `Choose ${languages.join(" or ")} for ${template}.`));
+  }
+  if (template === "node-cli" && features.has("worklog")) {
+    if (language === "typescript") {
+      issues.push(intentError("incompatible-feature", "language", "Worklog requires JavaScript."));
+    }
+    for (const required of ["csv-export", "json-export"] as const) {
+      if (!features.has(required)) {
+        issues.push(intentError("incompatible-feature", "features", `Worklog requires explicit selection of '${required}'.`));
+      }
+    }
+    if (features.has("local-storage")) {
+      issues.push(intentError("incompatible-feature", "features", "Worklog is in memory only. Remove 'local-storage'."));
+    }
   }
   const testing = values.testing === undefined ? "standard" : identifier(values.testing);
   if (testing !== "standard" && testing !== "extended") {

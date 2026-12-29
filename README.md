@@ -1,12 +1,16 @@
 ﻿# 🏭 AI Software Factory
 
-AI Software Factory provides project planning, single-file proposals, a JavaScript CSV source preview and local repair tools. The previews work offline without an API key. The separate `run` workflow handles existing-repository repair, validation and optional Git operations.
+AI Software Factory provides project planning, single-file proposals, JavaScript module previews and local repair tools. The previews work offline without an API key. The separate `run` workflow handles existing-repository repair, validation and optional Git operations.
 
 ## Current development milestone
 
-**v15.10 — JavaScript CSV exporter 1.0.1**
+**v16.5–v16.9 — Generated Worklog application core**
 
-The exporter now reads synchronous records without awaiting them. This prevents a `then` getter from running or a callable `then` from replacing a row. The [isolated worklog verification](docs/generated-csv-behavioral-verification.md) passed all 88 original checks and 35 additions. The [source preview](docs/source-generation-quickstart.md) still requires human review and cannot run or write the module. After building, run `node scripts/verify-generated-csv.js --self-test` to check the harness without Docker or generated execution.
+The [Worklog session](docs/generated-worklog-application.md) validates work entries, assigns IDs, supports edits and removal, groups whole minutes by date and project, and exports public snapshots. In the isolated test, the generated session calculated 15:30, then 16:30 after an edit and 10:00 after removal and a new entry. All 183 application checks passed. Each instance keeps its own data in memory for at most one process lifetime. A factory preview starts no session and creates no files.
+
+**v16.0–v16.4 — Cooperating JavaScript export modules**
+
+The [Worklog export checks](docs/generated-export-modules.md) passed 166 cases in an isolated Linux guest. The generated JSON stream imported the generated records module. CSV 1.0.1 consumed prepared rows through its existing interface and retained all [123 historical checks](docs/generated-csv-behavioral-verification.md). Both exports excluded private fields and yielded 15.5 hours after parsing. The factory still produces one read-only preview per request. Human review remains pending.
 
 ## Quick start
 
@@ -19,13 +23,16 @@ node dist/cli.js governance project-plan --name worklog --template node-cli --fe
 node dist/cli.js governance project-plan --name portfolio --template static-site --feature gallery --json
 node dist/cli.js governance project-proposal --name worklog --template node-cli --feature csv-export --file src/export/csv.js
 node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --file src/export/csv.js
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/records.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/json.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog --feature csv-export --feature json-export --file src/worklog/session.js --json
 ```
 
-Choose `node-cli` with `csv-export`, `json-export` or `local-storage`, or `static-site` with `gallery`, `contact-form` or `multilingual`. Repeat `--feature` to combine compatible features. Each plan connects requirements to proposed files, capabilities, checks, human reviews, risks and recovery steps. The planner prints to stdout without generating or executing code.
+Choose `node-cli` with `csv-export`, `json-export` or `local-storage`, or `static-site` with `gallery`, `contact-form` or `multilingual`. Repeat `--feature` to combine compatible features. For `worklog`, select JavaScript `node-cli` with both exports, standard or extended testing and no `local-storage`. The project name alone has no effect. Each plan connects requirements to proposed files, capabilities, checks, human reviews, risks and recovery steps. The planner prints to stdout without generating or executing code.
 
 `project-proposal` accepts exactly one planned path. Add `--json` to inspect the originating requirements, related files, expected checks, risks, pending reviews and recovery steps. The path says nothing about whether a file exists. The SHA-256 identifier lets reviewers compare specifications and grants no authority. Safe Patch cannot create files. The proposal command generates no source.
 
-`project-source-preview` supports only `src/export/csv.js` in a JavaScript `node-cli` plan with `csv-export`. It prints one ES module in memory for human review. Add `--json` for the exact source string, proposal ID, content ID and review ID. Review remains pending. The preview never writes, imports, executes or applies the module.
+`project-source-preview` accepts planned JavaScript `node-cli` paths. Choose `src/export/records.js` with either export feature, `src/export/csv.js` with `csv-export` or `src/export/json.js` with `json-export`. With the Worklog feature, you can also preview `src/worklog/entry.js` and `src/worklog/session.js`. Add `--json` to read the exact source string, proposal ID, content ID and review ID. The preview never writes, imports, executes or applies a module. After building, `node scripts/verify-generated-exports.js --self-test --json` and `node scripts/verify-generated-worklog.js --self-test --json` check the verifiers without Docker or generated execution.
 
 See the [planning guide](docs/project-planning-quickstart.md), [proposal guide](docs/project-proposals-quickstart.md) and [source preview guide](docs/source-generation-quickstart.md) for examples and limitations.
 

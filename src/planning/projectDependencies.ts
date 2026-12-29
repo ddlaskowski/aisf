@@ -25,6 +25,7 @@ const capabilities: Record<RequirementId, Capability[]> = {
     recordStream,
     recordJson
   ],
+  worklog: [{ name: "Map", type: "runtime", purpose: "Keep each session’s entries in insertion order and group minutes by exact date and project." }],
   "local-storage": [
     { name: "node:fs/promises", type: "runtime", purpose: "Isolate future local data access behind an adapter." },
     recordJson

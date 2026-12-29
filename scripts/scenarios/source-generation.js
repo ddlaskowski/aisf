@@ -246,8 +246,13 @@ const units = [
     assert.equal(result.stderr, "");
   }),
   check("source-generation-all-planned-targets", () => {
-    const { projectTemplates } = require("../../dist/planning/projectIntent.js");
-    const ids = new Set(), contents = new Set();
+    const { historicalTemplates: projectTemplates } = require("./historical-projects");
+    const ids = new Set(), contents = new Map(), expected = new Map();
+    const planned = new Map([
+      [file, "sha256:7d3db252f4d09db88c208bdae797c11d0d9ce9047c071a7ef01f8f0d97a8cca9"],
+      ["src/export/json.js", "sha256:d22341e5983d83ff3cf04ef23ea15e4c5f90315629586cb49611c59371021811"],
+      ["src/export/records.js", "sha256:cc758bb966f52a500822ee92a701eedbbb0c69f39d8a4e1d4c471ae4ed551bfe"]
+    ]);
     let plans = 0, targets = 0, eligible = 0;
     for (const [template, { features, languages }] of Object.entries(projectTemplates)) {
       for (let mask = 0; mask < 2 ** features.length; mask++) {
@@ -261,13 +266,17 @@ const units = [
             assert.equal(p.ok, true);
             const derived = derive(p);
             targets++;
-            if (template === "node-cli" && language === "javascript" && requested.includes("csv-export") && plannedPath === file) {
+            if (template === "node-cli" && language === "javascript" && planned.has(plannedPath)) {
+              expected.set(plannedPath, (expected.get(plannedPath) || 0) + 1);
               assert.equal(derived.ok, true);
               const result = generate(derived.input);
               assert.equal(result.ok, true);
               assert.equal(result.proposalId, p.proposalId);
               ids.add(result.reviewId);
-              contents.add(result.contentId);
+              assert.equal(result.contentId, planned.get(plannedPath));
+              assert.equal(hash(result.source), result.contentId);
+              assert.equal(result.target, plannedPath);
+              contents.set(plannedPath, result.contentId);
               eligible++;
             } else {
               rejected(derived, language === "typescript" ? "unsupported-implementation-language" : "unsupported-generator-target");
@@ -276,11 +285,12 @@ const units = [
         }
       }
     }
-    assert.deepEqual([plans, targets, eligible, targets - eligible], [48, 432, 8, 424]);
-    assert.ok(contents.has("sha256:7d3db252f4d09db88c208bdae797c11d0d9ce9047c071a7ef01f8f0d97a8cca9"));
+    assert.deepEqual([plans, targets], [48, 432]);
+    assert.deepEqual(contents, planned);
+    assert.equal(expected.get(file), 8);
     assert.equal(ids.size, eligible);
-    assert.equal(contents.size, 1);
-    console.log(`  Verified ${plans} plans and ${targets} proposals. ${eligible} eligible CSV previews, ${targets - eligible} rejected.`);
+    assert.equal(eligible, [...expected.values()].reduce((sum, count) => sum + count, 0));
+    console.log(`  Verified ${plans} plans and ${targets} proposals. ${eligible} eligible export previews, ${targets - eligible} rejected.`);
   }),
   directSafety
 ];

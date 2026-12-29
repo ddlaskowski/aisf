@@ -90,6 +90,18 @@ export function createFilePlanFromBlueprint(blueprint: ProjectBlueprint) {
         file(`test/${format}-export.test.${ext}`, "test", "test", `Verify ${format.toUpperCase()} encoding and edge cases.`, feature, [module]));
       modules.push(module);
     }
+    if (features.includes("worklog")) {
+      const entry = "src/worklog/entry.js", session = "src/worklog/session.js";
+      entries.push(file(entry, "source", "javascript",
+        "Validate calendar dates, project names, whole minutes and optional text for creation and editing.", "worklog"), {
+        ...file(session, "source", "javascript",
+          "Own session entries and IDs, group working time and stream fixed public fields as CSV and JSON.",
+          "worklog", [entry, shared, ...modules]),
+        relatedFeatures: [...features]
+      });
+      // The proposed CLI would consume the session's public interface.
+      modules.splice(0, modules.length, session);
+    }
     if (features.includes("local-storage")) {
       const storage = `src/storage/local.${ext}`;
       entries.push(file(storage, "source", sourceType, "Isolate local record access and recovery rules.", "local-storage"),

@@ -163,6 +163,26 @@ async function session(evidence, signal, driver) {
 async function campaign(evidence, identity) {
   // A probe-only request has no ticket. A forged or replayed ticket fails here.
   const driver = identity === undefined ? undefined : require("./driver").program(identity);
+  return run(evidence, driver);
+}
+
+// Only the separate Worklog policy can issue a ticket for this fixed driver.
+// Never export a runner that accepts caller-supplied code.
+async function worklogCampaign(evidence, identity) {
+  return run(evidence, require("../generated-exports/driver").program(identity));
+}
+
+// The session driver consumes a different one-use ticket. Check the named
+// Desktop context as well as the fixed local socket used by run().
+async function sessionCampaign(evidence, identity) {
+  const driver = identity === undefined ? undefined : require("../generated-worklog/driver").program(identity);
+  const active = await docker(["context", "show"]);
+  if (active.text !== "desktop-linux") throw new Error("wrong-context");
+  evidence.context = active.text;
+  return run(evidence, driver);
+}
+
+async function run(evidence, driver) {
   const controller = new AbortController();
   const interrupt = () => controller.abort();
   const signals = ["SIGINT", "SIGTERM", "SIGHUP", ...(process.platform === "win32" ? ["SIGBREAK"] : [])];
@@ -178,4 +198,4 @@ async function campaign(evidence, identity) {
   }
 }
 
-module.exports = { campaign };
+module.exports = { campaign, worklogCampaign, sessionCampaign };

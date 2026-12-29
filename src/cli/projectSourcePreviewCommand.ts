@@ -5,14 +5,19 @@ import { parseProjectOptions } from "./projectOptions.js";
 import { renderCliSection } from "./render/cliRenderers.js";
 
 export const projectSourcePreviewHelp = [
-  "Usage: node dist/cli.js governance project-source-preview --name <id> --template node-cli --feature csv-export --file src/export/csv.js [options]",
+  "Usage: node dist/cli.js governance project-source-preview --name <id> --template node-cli --feature <id> --file <path> [options]",
   "",
-  "Preview one JavaScript CSV exporter in memory. Read-only, offline, stdout only.",
-  "Only node-cli in JavaScript with csv-export and the exact planned path src/export/csv.js is supported.",
-  "Other compatible features can be planned. No TypeScript or other file is generated.",
+  "Preview one planned JavaScript node-cli module. Read-only, offline, stdout only.",
+  "  src/export/records.js   csv-export, json-export or both. Projects selected public fields.",
+  "  src/export/json.js      json-export. Imports prepareRecords from ./records.js.",
+  "  src/export/csv.js       csv-export. Accepts an iterable of records.",
+  "  src/worklog/entry.js    Validate entry fields and partial edits.",
+  "  src/worklog/session.js  Manage entries in memory, summarize time and export public snapshots.",
+  "Worklog requires --feature worklog, csv-export and json-export together without local-storage.",
+  "No TypeScript or other file is generated.",
   "",
   "Options",
-  "  --feature <id>       Repeat for json-export or local-storage alongside csv-export.",
+  "  --feature <id>       Repeat for csv-export, json-export, local-storage or worklog.",
   "  --language <id>      javascript (the only supported language)",
   "  --testing <level>    standard (default) or extended review expectations",
   "  --json               Print one JSON document, including on invalid input",
@@ -21,6 +26,10 @@ export const projectSourcePreviewHelp = [
   "Examples",
   "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --file src/export/csv.js",
   "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --file src/export/csv.js --json",
+  "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/records.js --json",
+  "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/json.js --json",
+  "",
+  "  node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog --feature csv-export --feature json-export --file src/worklog/session.js --json",
   "",
   "The source is never executed, imported, written to disk or applied. No project, patch or dependency installation.",
   "Human review remains pending. Identifiers grant no approval. No input files or output-file options.",
@@ -56,6 +65,13 @@ export function renderProjectSourcePreview(result: PreviewResult): string {
     `${compatibility.proposedOperation} | filesystem ${compatibility.filesystemState} | Safe Patch ${compatibility.safePatchCompatibility}`,
     "",
     renderCliSection("Originating requirements", result.requirements.map(row => `[${row.id}] ${row.functional} ${row.technical}`)),
+    ...(result.application ? [
+      renderCliSection("ESM imports", result.imports?.length ? [...result.imports] : ["None"]),
+      renderCliSection("Worklog session", [
+        "Session memory only. Private notes are available for editing without authentication.",
+        "Public export fields in order  " + result.application.exportColumns
+      ])
+    ] : []),
     renderCliSection("Assumptions", review.assumptions),
     renderCliSection("Validation expectations", result.validationExpectations.map(row => `${row.checkId} - ${row.expectedSignal}`)),
     renderCliSection("Risks", result.risks.map(row => `[${row.severity}] ${row.description} ${row.mitigations.join(" ")}`)),

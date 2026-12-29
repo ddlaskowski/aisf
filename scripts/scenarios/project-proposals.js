@@ -306,7 +306,7 @@ const units = [
     }
   }),
   check("proposal-all-planned-targets", () => {
-    const { projectTemplates } = require("../../dist/planning/projectIntent.js");
+    const { historicalTemplates: projectTemplates } = require("./historical-projects");
     const ids = new Set();
     let plans = 0, targets = 0;
     for (const [template, { features, languages }] of Object.entries(projectTemplates)) {

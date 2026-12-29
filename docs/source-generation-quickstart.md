@@ -1,4 +1,4 @@
-# Preview the JavaScript CSV exporter
+# Preview JavaScript export and Worklog modules
 
 Use `governance project-source-preview` to inspect one complete module in memory. It prints the source and a pending human review to stdout. The preview does not inspect a target workspace, open an output file, execute or import the module, install dependencies, apply patches or approve changes.
 
@@ -26,7 +26,38 @@ $preview.restrictions
 $preview.validationExpectations | Select-Object checkId, expectedSignal
 ```
 
-Only the JavaScript `node-cli` plan with `csv-export` and the exact path `src/export/csv.js` is eligible. A valid project name may vary. `--feature json-export` and `--feature local-storage` can accompany CSV. Both `--testing standard` and `--testing extended` are accepted. Additional features do not generate additional modules.
+Choose a planned path in a JavaScript `node-cli` project.
+
+| Path | Required feature | Public interface |
+| --- | --- | --- |
+| `src/export/records.js` | `csv-export` or `json-export` or both | `prepareRecords(columns, records)` |
+| `src/export/json.js` | `json-export` | `createJsonStream(columns, records)` |
+| `src/export/csv.js` | `csv-export` | `createCsvStream(columns, records)` |
+
+For export-only projects the name may vary. You can also select `local-storage` and either `--testing standard` or `--testing extended`. Preview each module separately. To compare all three in the same context, use the same project and both export features every time.
+
+```powershell
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/records.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/json.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --feature json-export --file src/export/csv.js --json
+```
+
+The [cooperating module guide](generated-export-modules.md) explains the import, exact identities and the separate isolated Worklog test.
+
+## Preview the Worklog application core
+
+Select `worklog`, `csv-export` and `json-export` explicitly. Choose JavaScript `node-cli` with standard or extended testing. The name alone has no effect. Omitting either export or adding `local-storage` makes this combination invalid. The same configuration also supports all three export paths above.
+
+```powershell
+node dist/cli.js governance project-plan --name worklog --template node-cli --feature worklog --feature csv-export --feature json-export --json
+node dist/cli.js governance project-proposal --name worklog --template node-cli --feature worklog --feature csv-export --feature json-export --file src/worklog/entry.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog --feature csv-export --feature json-export --file src/worklog/entry.js
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature worklog --feature csv-export --feature json-export --file src/worklog/session.js --json
+```
+
+`readFields(input, partial = false)` validates calendar dates, trimmed projects, 1–1,440 whole minutes per entry and optional text. `createWorklog()` owns an in-memory collection, assigns IDs and exposes edits, deletion, public lists, integer totals and grouped summaries. CSV and JSON capture the public fields when requested. A private note is available for editing only.
+
+The [Worklog application guide](generated-worklog-application.md) lists the exact interfaces, identities, isolated test commands and observed results. Separate instances share no state. No application session survives process exit. Preview commands only display source and review information.
 
 ## What each step means
 
@@ -40,9 +71,15 @@ Only the JavaScript `node-cli` plan with `csv-export` and the exact path `src/ex
 
 [Input verification](../src/generation/sourceGenerationInput.ts) reconstructs the plan and proposal, checks the existing proposal ID and compares all proposal data. It takes a fresh immutable projection of project, target, responsibilities, requirements, dependencies, related files, checks, risks, compatibility and restrictions. The generator validates the projection again at its input boundary. Project names and human instructions never become JavaScript expressions.
 
-## Reviewed module interface
+## Shared records and JSON
 
-Generator `node-cli-csv-exporter` version `1.0.1` describes a Node.js 18+ ES module. Its `.js` interpretation must be configured by a future project. The factory supplies no package manifest or sibling record module.
+`prepareRecords` copies and freezes the public column names and returns those columns with a lazy async iterable named `records`. Each projected row has a null prototype. It contains only selected own data fields. Missing, undefined and null values become null. The shared module accepts Unicode text, finite numbers, booleans and bigints. Select public columns explicitly.
+
+`createJsonStream` imports `prepareRecords` from `./records.js`. Its UTF-8 byte stream contains one array followed by LF. Each object follows the column list, even for integer-looking names. JSON rejects bigint. If the producer fails, discard any partial bytes. Check successful completion before parsing. The preview itself never resolves the import.
+
+## CSV
+
+Generator `node-cli-csv-exporter` version `1.0.1` describes a Node.js 18+ ES module. Its `.js` interpretation must be configured by a future project. CSV takes an iterable directly. The caller can supply the shared module’s projected rows. The factory supplies no package manifest.
 
 The only export is `createCsvStream(columns, records)`. The [fixed template](../src/generation/generators/nodeCliCsvExporter.ts) defines the following behavior for review. The [isolated worklog test](generated-csv-behavioral-verification.md) passed 123 of 123 checks on Node v24.24.0. This result leaves the preview pending and `behaviorVerified` false.
 
@@ -81,13 +118,13 @@ All three use the `sha256:` prefix for change detection. They grant no authority
 ```powershell
 node dist/cli.js governance project-source-preview --name worklog --template node-cli --file src/export/csv.js --json
 $LASTEXITCODE
-node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature json-export --file src/export/json.js --json
+node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature json-export --file src/cli.js --json
 $LASTEXITCODE
 node dist/cli.js governance project-source-preview --name worklog --template node-cli --feature csv-export --language typescript --file src/export/csv.ts --json
 $LASTEXITCODE
 ```
 
-These commands return 2 with `unknown-planned-file`, `unsupported-generator-target` and `unsupported-implementation-language` respectively. JSON mode emits a single document. On rejection inspect `error.issues`. There is no source or fallback. Shared records, website assets, tests and manifests are also unsupported. Write, execution, installation, approval and output-file flags are rejected.
+These commands return 2 with `unknown-planned-file`, `unsupported-generator-target` and `unsupported-implementation-language` respectively. JSON mode emits a single document. On rejection inspect `error.issues`. There is no source or fallback. Application entry points, website assets, tests and manifests remain unsupported. Write, execution, installation, approval and output-file flags are rejected.
 
 | Exit | Meaning |
 | --- | --- |
@@ -97,7 +134,11 @@ These commands return 2 with `unknown-planned-file`, `unsupported-generator-targ
 
 ```powershell
 node scripts/run-scenarios.js --suite source-generation
+node scripts/run-scenarios.js --suite export-generation
+node scripts/run-scenarios.js --suite worklog-generation
+node scripts/run-scenarios.js --suite generated-worklog-verification
+node scripts/run-scenarios.js --suite generated-exports-verification
 node scripts/run-scenarios.js --suite cli --cli-scope source-generation
 ```
 
-The test harness compares a reviewed source digest and independent structural checks. It feeds the source to `node --input-type=module --check -` through stdin for syntax only. Guarded API and CLI tests check side effects separately. The [verification guide](generated-csv-behavioral-verification.md) lists the exact source and review identities, historical failures and isolated results for CSV bytes, stream errors, cancellation and backpressure. Only the exact worklog preview had Program V execution authorization. Other configurations sharing the bytes have their own reviews. Future execution requires separate authorization. Run the full legacy regression only in a disposable copy.
+The test harness checks each reviewed source digest and independently inspects module structure. It feeds the source to `node --input-type=module --check -` through stdin for syntax only. Guarded API and CLI tests check side effects separately. The [verification guide](generated-csv-behavioral-verification.md) lists the exact source and review identities, historical failures and isolated results for CSV bytes, stream errors, cancellation and backpressure. Program VI verified the exact CSV-only and combined Worklog configurations under separate authorizations. Program VII verified the five-module session separately in the standard Worklog configuration. Other configurations sharing the bytes have their own reviews. Further behavioral execution needs explicit authorization. Run the full legacy regression only in a disposable copy.
